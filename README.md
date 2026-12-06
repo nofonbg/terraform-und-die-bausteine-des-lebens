@@ -7,6 +7,9 @@ Futuristischer Periodensystem-Setzkasten in three.js:
   auch dunkles Silbergrau) mit Kugeln in den **CPK-Symbolfarben**
   (https://en.wikipedia.org/wiki/CPK_coloring), metallischer Glanz, ohne Leuchteffekt,
   mit Beschriftungsetikett (Ordnungszahl, Symbol, deutscher Name).
+  Die beiden **Platzhalter-Zellen** (57–71 La–Lu, 89–103 Ac–Lr) sind vollständig
+  gebaute Fächer (Wände + Rückwand) mit hellgrauer Karte bündig an der Rückwand –
+  von hinten gibt es keine Durchblick-Löcher.
   Staubpartikel bleiben von der Kastenfläche fern, damit nichts „durch" die Fächer zu leuchten scheint.
 - **Molekül-Gerüste** – im Info-Panel wählbar, Daten kommen aus `molekuele.json`
   (wird beim Start bzw. Neustart geladen, bevor die Szene aufgebaut wird;
@@ -15,27 +18,113 @@ Futuristischer Periodensystem-Setzkasten in three.js:
     - Ring (Pyranose): β-D-Glucopyranose, chemisch korrekt nur Einfachbindungen
     - Offene Kette (C=O): Kettenform mit echter **Doppelbindung** an der Aldehyd-Gruppe (C1=O1)
   - **Wasser** (H₂O): H–O–H (3 Sockets)
+  - Lebenswichtige Weiterentwicklung (Progression anorganisch → organisch):
+    - **Sauerstoff** (O₂): Doppelbindung (2 Sockets)
+    - **Kohlendioxid** (CO₂): linear, zwei C=O-Doppelbindungen (3 Sockets)
+    - **Methan** (CH₄): tetraedrisch (5 Sockets)
+    - **Ammoniak** (NH₃): trigonal-pyramidal (4 Sockets)
+    - **Glycin** (C₂H₅NO₂): kleinste Aminosäure NH₂–CH₂–COOH (10 Sockets)
 
   Die Darstellung unterstützt Einfach- (1 Stab), Doppel- (2 parallele Stäbe) und
   Dreifachbindungen (3 parallele Stäbe). Leere Aufnahmeringe sind **silbergrau**;
   erst beim Füllen werden sie orange und die angrenzenden Bindungen leuchten auf.
   `molekuele.json` wird per `node tools/export-molekuele.mjs` (Neu-)erzeugt –
   die Generatoren für Zucker liegen in `src/molecule.js`.
-- **Interaktion**: Kugeln per Drag & Drop aus dem Fach entnehmen; beim Ziehen
-  leuchten **alle freien Sockets des Elements** auf (der nächste besonders stark),
-  dort loslassen heftet die Kugel ein – das erhöht den Schwierigkeitsgrad.
-  **Nach jedem erfolgreichen Verbauen füllt sich das Fach wieder** (unendlicher Vorrat).
-  Angeheftete Kugeln erneut ziehen = lösen (die Rückkehr-Kugel verschwindet dann,
-  ihr Fach ist bereits nachgefüllt). „Zurücksetzen" holt alles zurück.
+- **Interaktion (Magazin-Modus)**: Ein Klick auf ein Fach **lädt das Magazin**
+  mit dem Element – inklusive der Anzahl Atome, die das Molekül noch braucht
+  (z. B. Wasserstoff ×12 für Zucker). Danach genügt ein **Klick auf die
+  Sockets**, um jeweils ein Atom aus dem Magazin zu setzen; die Ringe bleiben
+  bei der Auswahl silbergrau (sie färben sich erst beim Füllen orange), der
+  Socket unter dem Cursor wächst als Hover-Feedback.
+  - **Magazin-Chip links oben**: Element-Symbol in CPK-Farbe, Name und Restmenge
+  - **Cursor-Badge**: Element-Symbol folgt dem Mauszeiger (nativer Cursor wird
+    ausgeblendet, solange das Magazin geladen ist)
+  - **Falsche Zuordnung erlaubt – beliebig oft**: Klickt man einen fremden
+    Socket, fliegt das Atom hin, **blitzt rot auf** und wird anschließend
+    wieder entfernt (das Magazin bleibt geladen, der Zähler ändert sich
+    nicht). Funktioniert auch mit **×0-Magazin** (z. B. ungebrauchtes
+    Element) und jederzeit wiederholbar: Die Kugel bleibt während Aufblitzen
+    und Rückflug "besetzt" und wird von keiner neuen Zuordnung mehr
+    mitgenommen (kein Zurück-zerren mitten im Flug, keine Geist-Kugeln)
+  - **Sockets werden reserviert**, sobald ein Atom auf dem Weg dorthin ist –
+    Mehrfachklicks auf denselben Socket können keinen Socket "verbrauchen"
+  - Auch **fertig belegte Elemente** lassen sich regulär wählen (Magazin
+    dann ×0) – welcher Vorrat gebraucht wird, merkt sich der Spieler selbst
+  - **Minimieren-Schalter** (–/+) in der Kopfzeile der Dialogbox: blendet
+    alles außer der Kopfzeile aus und wieder ein
+  - Klick auf ein angeheftetes Atom löst es; **nach jedem Verbauen füllt sich
+    das Fach wieder** (unendlicher Vorrat). „Zurücksetzen" holt alles zurück
+    und entleert das Magazin.
+- **Kamerasteuerung**: linkes Ziehen = drehen, **rechtes oder mittleres
+  Ziehen = verschieben (Panning)**, Mausrad = zoomen – im Dialogbox als
+  **Steuerungs-Tabelle** (3 Spalten, 3 Reihen): links das Maus-Symbol-Icon
+  (`assets/links.png`, `rechts.png`, `rad.png`, per CSS-Filter in Panel-Cyan
+  eingefärbt), in der Mitte der zentrierte Text, rechts das jeweilige
+  **Touch-Symbol** (inline-SVG in Panel-Cyan: Ein Finger = drehen, zwei Finger
+  = verschieben, Kneifen = zoomen) – als Font-Awesome-Symbole
+  (`rotate`, `up-down-left-right`, `up-right-and-down-left-from-center`;
+  Font Awesome Free 6.7.2 by @fontawesome – [CC BY 4.0](https://fontawesome.com/license/free))
+- **Touch-/iPad-Unterstützung**: eine Finger = drehen, **zwei Finger =
+  verschieben (Pinch-Zoom funktioniert ebenfalls)** – die Spielfläche hat
+  `touch-action: none`. Damit ein Zwei-Finger-Geste nie als Klick auf ein Fach
+  oder einen Platzhalter gezählt wird: sobald ein zweiter Finger den Bildschirm
+  berührt, wird die Geste als Kamera-Kommando markiert (das erste `pointerdown`
+  wird verworfen), nach Ende der Geste gilt eine kurze Sperrfrist gegen
+  „versehentliche" Klicks. Die Spielfläche ignoriert zusätzlich nicht-primäre
+  Zeiger (`!event.isPrimary`), damit Zwei-Finger-Bewegungen die Maus-Logik
+  nicht stören.
+- **Erfolgsmeldung**: Sind alle Sockets gefüllt, erscheint eine card mit
+  „Molekül vollständig!" **vor der gesamten Szene** (Pop-Animation + Glow-Puls).
+- **Missions-Box**: Beim allerersten Start erscheint groß das Briefing
+  („Hallo Terraformer, …") im Stil des Info-Panels, nur mit größerer Schrift;
+  der Button **„Mission angenommen"** blendet sie aus und legt ein
+  `localStorage`-Flag an (bei weiteren Starts kommt sie nicht mehr). Die
+  **„Mission"-Blase** im Kopf des Info-Panels – direkt unter dem Badge
+  „Periodensystem", im gleichen blauen Stil – holt das Briefing jederzeit
+  zurück.
+- **Mond-Überblendung**: Jede einmalig gelöste Molekülart mischt die neue
+  Mondtextur (`assets/mond-neu.jpg`, kopiert vom Desktop) weich auf die
+  Mondoberfläche. Der Anteil wird aus dem JSON berechnet:
+  **70 % × (gelöste Arten ÷ alle Moleküle)**, maximal 70 % – wächst die
+  Molekülanzahl, sinkt der Beitrag pro Lösung automatisch. Gezählt wird pro
+  Molekülart (Set), das Wiederholen ändert nichts.
+- **Mond-Flug**: Nach kurzer Pause mit der Erfolgsmeldung wandert das
+  fertige Molekül auf einer geschwungenen Bézier-Bahn **zum Mond** (oben
+  links) und dockt vor ihm – dabei wird es auf eine einheitliche
+  „Souvenir-Größe" normiert (egal ob 3 oder 24 Atome) und der Szenennebel
+  wird am Molekül deaktiviert (sonst wäre es im Mond-Entfernt unsichtbar).
+  Kurze Standzeit vor dem Mond, dann **löst sich das Molekül auf**: die
+  Atome treiben in zufällige Richtungen auseinander und blenden aus, das
+  Gerüst verschwindet restlos. **Reset** oder **Molekülwechsel** holt alles
+  unverzüglich zurück (Position, Skala, Nebel, Sichtbarkeit).
 - OrbitControls (Drehen/Zoomen), Bloom-Glow, Staubpartikel.
 - Setzkasten als skalierte Gruppe (`KASTEN_SCALE = 1.3`) – größere Zellen bei
   lesbaren Labels; das Molekülgerüst hängt deutlich weiter vorn
   (`MOLECULE_POS.z = 8.5`, ca. 5 Einheiten Abstand zur Kastenfront),
   damit die Arme den Kasten nicht „durchstreichen".
+- **Bildaufbau**: Der Setzkasten füllt die Bildschirmbreite und steht knapp
+  über dem unteren Bildschirmrand (`passeKameraEin()` rahmt neu ein, bis der
+  Nutzer selbst zoomt/rotiert). Das Molekülgerüst schwebt perspektivisch genau
+  eine halbe Reihe über den Atomen **Sc…Zn** (vor der dreizeiligen Vertiefung).
+  Das Info-Panel sitzt fest **50 px vom oberen und rechten Bildrand** und
+  skaliert mit (`width: min(430px, calc(100vw − 100px))`, `box-sizing:
+  border-box`) – reine CSS-Positionierung, damit es in jedem Browser/
+  Viewport identisch aussieht. Über dem
+  Skelett wird die Leerfläche zur Hälfte genutzt (`Box3`-Messung beim Bauen/
+  Resize), die andere Hälfte bleibt als Rand oben frei – Platz für noch
+  größere Moleküle als Zucker.
 - **Nebel-Hintergrund**: `assets/nebel.webp` (aus Space_Nebula_C.exr verkleinert,
   4096×2048, < 0.4 MB) als Equirect-Textur auf einer Kugel (von innen sichtbar),
-  die sich mit **1 Umdrehung pro 12 Minuten** um die Kugelachse dreht –
+  die sich mit **1 Umdrehung pro 12 Minuten** um eine **um 30° gegen die
+  Lotrechte gekippte Drehachse** dreht (wie die Erdachse – der Himmel wandert
+  schräg über das Bild; `SKY_TILT` / `SKY_ACHSE` in `src/main.js`) –
   gleiche Technik wie im Drohne-Projekt (`/Users/norbertforster/Sites/drohne`).
+  Die Textur ist um die waagerechte Achse gespiegelt (`flipY = false`), damit
+  die farbigen Nebel-Bänder im oberen Bildbereich vorbeiziehen.
+- **Mond**: `assets/mond.jpg` als Textur auf einer Kugel (r = 9, weit hinten
+  links), die sich mit **1 Umdrehung pro 10 Minuten** selbst dreht; er steht
+  so, dass ein kleinerer Teil außerhalb des Bildschirms liegt (oben links).
+  Unbeleuchtetes Basic-Material ohne Szenennebel – wie ein fotografischer Mond.
 
 ## Starten
 
@@ -47,12 +136,22 @@ npm start          # statischer Server auf http://localhost:8080
 
 Für Entwicklung mit Auto-Rebuild parallel: `npm run watch`.
 
+### Alle Moleküle automatisch lösen (Demo)
+
+`tools/loese-alle.js` baut nacheinander alle im JSON definierten Moleküle
+(per synthetischen Klicks über das Test-Handle `window.__mk`) und meldet in
+der Browser-Konsole den Fortschritt plus die finale Mond-Überblendung.
+Aufruf: Seiten-DevTools öffnen (F12 / Cmd+Opt+I), Dateiinhalt in die Konsole
+kopieren, Enter drücken. Mehrfachausführen ist ungefährlich (pro Molekülart
+zählt nur die erste Lösung).
+
 ## Struktur
 
 | Datei                        | Inhalt                                              |
 | ---------------------------- | --------------------------------------------------- |
 | `molekuele.json`             | Molekül-Datenbank (wird beim Start geladen)          |
 | `tools/export-molekuele.mjs` | erzeugt `molekuele.json` aus den Geometrie-Generatoren |
+| `tools/loese-alle.js`        | Console-Skript: löst automatisch alle Moleküle (Demo) |
 | `src/elements.js`            | 118 Elemente: Namen, Kategorien, Farben, Rasterpositionen |
 | `src/molecule.js`            | Geometrie-Generatoren + 3D-Darstellung aus Molekül-Daten |
 | `src/main.js`                | Szene, Setzkasten, Umriss, Interaktion, Post-FX     |

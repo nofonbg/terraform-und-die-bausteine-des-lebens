@@ -31747,7 +31747,6 @@ void main() {
       nodes.set(a.id, { id: a.id, element: a.element, localPos: new Vector3(a.pos[0], a.pos[1], a.pos[2]), filledBy: null });
     }
     const BOND_DIM = 0.12, BOND_LIT = 1.7;
-    const TARGET_GLOW = 1.4;
     let targetEl = null;
     const UP = new Vector3(0, 1, 0);
     const bondList = [];
@@ -31825,25 +31824,15 @@ void main() {
     }
     function setHighlight2(node, on) {
       if (!node || node.filledBy) return;
-      if (on) {
-        node.ringMat.emissiveIntensity = 2.6;
-        node.ring.scale.setScalar(1.25);
-      } else {
-        node.ring.scale.setScalar(1);
-        node.ringMat.emissiveIntensity = targetEl && node.element === targetEl ? TARGET_GLOW : 0;
-      }
+      node.ring.scale.setScalar(on ? 1.25 : 1);
     }
     function setElementTargets(symbol, on) {
       targetEl = on ? symbol : null;
-      for (const node of sockets) {
-        if (node.filledBy) continue;
-        node.ringMat.emissiveIntensity = on && node.element === symbol ? TARGET_GLOW : 0;
-      }
     }
     function setFilled(node, filled) {
       node.ring.scale.setScalar(filled ? 1.3 : 1);
       node.ringMat.color.set(filled ? 16751164 : 11844291);
-      node.ringMat.emissiveIntensity = filled ? 2 : targetEl && node.element === targetEl ? TARGET_GLOW : 0;
+      node.ringMat.emissiveIntensity = filled ? 2 : 0;
       node.coreMat.emissiveIntensity = filled ? 1 : 0.3;
       refreshBonds(node);
     }
@@ -31894,38 +31883,56 @@ void main() {
   controls.minDistance = 4;
   controls.maxDistance = 55;
   controls.maxPolarAngle = 1.48;
+  controls.mouseButtons.MIDDLE = MOUSE.PAN;
   var CASE_HALF_W = (8.5 + 0.5 + 0.4) * KASTEN_SCALE;
-  var CASE_MID_Y = (cellY(0) + CS / 2 + (cellY(8) - CS / 2)) / 2 * KASTEN_SCALE;
-  var CASE_HALF_H = (cellY(0) + CS / 2 - (cellY(8) - CS / 2)) / 2 * KASTEN_SCALE + 0.7;
+  var CASE_TOP_Y = (cellY(0) + CS / 2) * KASTEN_SCALE;
+  var CASE_BOTTOM_Y = (cellY(9) - CS / 2) * KASTEN_SCALE - 0.5;
+  var CASE_HALF_H = (CASE_TOP_Y - CASE_BOTTOM_Y) / 2;
+  var CASE_FRONT_Z = 0.49;
   var benutzerInteragiert = false;
   controls.addEventListener("start", () => {
     benutzerInteragiert = true;
   });
+  var ANKER_MOLEKUEL = new Vector3(
+    (cellX(2) + cellX(11)) / 2 * KASTEN_SCALE,
+    (cellY(3) + PITCH / 2) * KASTEN_SCALE,
+    CASE_FRONT_Z
+  );
   function passeKameraEin() {
     const aspect2 = window.innerWidth / window.innerHeight;
     const tanV = Math.tan(camera.fov / 2 * Math.PI / 180);
     const dH = CASE_HALF_W / (tanV * aspect2);
     const dV = CASE_HALF_H / tanV;
     const dist = Math.max(dH, dV) * 1.1;
-    camera.position.set(0, CASE_MID_Y + 0.5, dist);
-    controls.target.set(0, CASE_MID_Y, 0);
+    const targetY = CASE_BOTTOM_Y + tanV * dist;
+    camera.position.set(0, targetY + 0.5, dist);
+    controls.target.set(0, targetY, 0);
     controls.update();
+    verankereMolecule();
   }
-  passeKameraEin();
-  var uiEl = document.getElementById("ui");
-  function verankereUI() {
-    const v = new Vector3(
-      (cellX(2) + cellX(12)) / 2 * KASTEN_SCALE,
-      (cellY(0) + PITCH / 2 + (cellY(2) - PITCH / 2)) / 2 * KASTEN_SCALE,
-      0
+  function verankereMolecule() {
+    const k = (camera.position.z - DRAG_PLANE_Z) / (camera.position.z - CASE_FRONT_Z);
+    MOLECULE_POS.x = ANKER_MOLEKUEL.x * k;
+    MOLECULE_POS.y = camera.position.y + (ANKER_MOLEKUEL.y - camera.position.y) * k;
+    if (!molecule) return;
+    molecule.group.position.copy(MOLECULE_POS);
+    molecule.group.updateMatrixWorld(true);
+    const box = new Box3().setFromObject(molecule.group);
+    const p = new Vector3(
+      (box.min.x + box.max.x) / 2,
+      box.max.y,
+      (box.min.z + box.max.z) / 2
     );
     camera.updateMatrixWorld();
-    v.project(camera);
+    p.project(camera);
     const r = renderer.domElement.getBoundingClientRect();
-    uiEl.style.left = `${r.left + (v.x + 1) / 2 * r.width}px`;
-    uiEl.style.top = `${r.top + (1 - v.y) / 2 * r.height}px`;
+    const gapPx = (1 - p.y) / 2 * r.height;
+    if (gapPx > 0) {
+      const worldPerPx = 2 * Math.tan(camera.fov / 2 * Math.PI / 180) * (camera.position.z - MOLECULE_POS.z) / r.height;
+      MOLECULE_POS.y += 0.5 * gapPx * worldPerPx;
+    }
   }
-  verankereUI();
+  passeKameraEin();
   var pmrem = new PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.4;
@@ -31952,9 +31959,12 @@ void main() {
   kasten.scale.setScalar(KASTEN_SCALE);
   scene.add(kasten);
   var SKY_SPIN = Math.PI * 2 / (12 * 60);
+  var SKY_TILT = MathUtils.degToRad(30);
+  var SKY_ACHSE = new Vector3(Math.sin(SKY_TILT), Math.cos(SKY_TILT), 0);
   var skyTex = new TextureLoader().load("assets/nebel.webp");
   skyTex.colorSpace = SRGBColorSpace;
   skyTex.wrapS = RepeatWrapping;
+  skyTex.flipY = false;
   var sky = new Mesh(
     new SphereGeometry(180, 64, 40),
     // fog:false, damit der Nebel nicht im Szenennebel untergeht
@@ -31962,6 +31972,45 @@ void main() {
   );
   sky.renderOrder = -1;
   scene.add(sky);
+  var MOON_SPIN = Math.PI * 2 / (10 * 60);
+  var moonTex = new TextureLoader().load("assets/mond.jpg");
+  moonTex.colorSpace = SRGBColorSpace;
+  var mond = new Mesh(
+    new SphereGeometry(9, 48, 32),
+    new MeshBasicMaterial({ map: moonTex, fog: false })
+  );
+  mond.position.set(-49.5, 47.5, -108);
+  mond.rotation.z = 0.09;
+  scene.add(mond);
+  var MOND_BLEND_MAX = 0.7;
+  var mondHautTex = new TextureLoader().load("assets/mond-neu.jpg");
+  mondHautTex.colorSpace = SRGBColorSpace;
+  var mondHaut = null;
+  var mondBlendIst = 0;
+  var mondBlendZiel = 0;
+  var geloesteMolekuele = /* @__PURE__ */ new Set();
+  function sichereMondHaut() {
+    if (mondHaut) return;
+    mondHaut = new Mesh(
+      mond.geometry,
+      new MeshBasicMaterial({
+        map: mondHautTex,
+        transparent: true,
+        opacity: 0,
+        fog: false,
+        depthWrite: false
+      })
+    );
+    mondHaut.scale.setScalar(1.003);
+    mond.add(mondHaut);
+  }
+  function aktualisiereMondBlend() {
+    const gesamt = Object.keys(molekulDaten.molekuele).length;
+    mondBlendZiel = Math.min(
+      MOND_BLEND_MAX,
+      MOND_BLEND_MAX * (geloesteMolekuele.size / gesamt)
+    );
+  }
   {
     const n = 350;
     const pos = new Float32Array(n * 3);
@@ -31990,6 +32039,14 @@ void main() {
     };
     for (const el of ELEMENTS) {
       const x = cellX(el.col), y = cellY(el.row);
+      box(CS, CS, 0.06, x, y, -D / 2 + 0.03);
+      box(CS, T, D, x, y + CS / 2 - T / 2, 0);
+      box(CS, T, D, x, y - CS / 2 + T / 2, 0);
+      box(T, CS - 2 * T, D, x - CS / 2 + T / 2, y, 0);
+      box(T, CS - 2 * T, D, x + CS / 2 - T / 2, y, 0);
+    }
+    for (const p of PLACEHOLDERS) {
+      const x = cellX(p.col), y = cellY(p.row);
       box(CS, CS, 0.06, x, y, -D / 2 + 0.03);
       box(CS, T, D, x, y + CS / 2 - T / 2, 0);
       box(CS, T, D, x, y - CS / 2 + T / 2, 0);
@@ -32083,8 +32140,8 @@ void main() {
     return tex;
   }
   for (const p of PLACEHOLDERS) {
-    const m = new Mesh(new PlaneGeometry(0.92, 0.92), new MeshBasicMaterial({ map: makePlaceholderTexture(p) }));
-    m.position.set(cellX(p.col), cellY(p.row), -0.1);
+    const m = new Mesh(new PlaneGeometry(0.76, 0.76), new MeshBasicMaterial({ map: makePlaceholderTexture(p) }));
+    m.position.set(cellX(p.col), cellY(p.row), -D / 2 + 0.065);
     kasten.add(m);
   }
   var BALL_OFFS = [
@@ -32151,6 +32208,7 @@ void main() {
   function baueMolecule() {
     const m = molekulDaten.molekuele[molekId];
     if (!m.varianten[formId]) formId = Object.keys(m.varianten)[0];
+    mondFlug = null;
     if (molecule) scene.remove(molecule.group);
     molecule = buildMolecule(m.varianten[formId]);
     molecule.group.scale.setScalar(m.skala || 1.1);
@@ -32158,12 +32216,12 @@ void main() {
     molecule.group.rotation.x = 0.1;
     molecule.group.add(molLight);
     scene.add(molecule.group);
+    verankereMolecule();
   }
   function baueBaeckerNeu() {
-    dragged = null;
+    leereMagazin();
     highlighted = null;
     hovered = null;
-    controls.enabled = true;
     tweens.length = 0;
     for (const b of [...balls]) removeBall(b);
     usedSlots.clear();
@@ -32222,17 +32280,150 @@ void main() {
   composer.addPass(new OutputPass());
   var raycaster = new Raycaster();
   var pointer = new Vector2();
-  var dragTarget = new Vector3();
-  var dragLocal = new Vector3();
-  var dragPlane = new Plane(new Vector3(0, 0, 1), -DRAG_PLANE_Z);
-  var dragged = null;
   var hovered = null;
   var highlighted = null;
+  var magazin = null;
+  var erfolgGezeigt = false;
+  var downAt = null;
+  var TOUCH_GESTEN_SPRE = 300;
+  var aktiveTouchZeiger = /* @__PURE__ */ new Set();
+  var touchGesteAktiv = false;
+  var touchSperreBis = 0;
+  function touchDown(e) {
+    if (e.pointerType !== "touch") return false;
+    if (!e.isPrimary) return true;
+    if (Date.now() < touchSperreBis) return true;
+    aktiveTouchZeiger.clear();
+    aktiveTouchZeiger.add(e.pointerId);
+    touchGesteAktiv = false;
+    return false;
+  }
+  function touchMove(e) {
+    if (e.pointerType !== "touch") return;
+    if (aktiveTouchZeiger.has(e.pointerId)) return;
+    if (aktiveTouchZeiger.size === 0) return;
+    if (aktiveTouchZeiger.size === 1) {
+      aktiveTouchZeiger.add(e.pointerId);
+      touchGesteAktiv = true;
+      downAt = null;
+    }
+  }
+  function touchUp(e) {
+    if (e.pointerType !== "touch") return;
+    aktiveTouchZeiger.delete(e.pointerId);
+    if (touchGesteAktiv && aktiveTouchZeiger.size === 0) {
+      touchGesteAktiv = false;
+      touchSperreBis = Date.now() + TOUCH_GESTEN_SPRE;
+    }
+  }
   var tweens = [];
   function tweenPos(obj, to, dur, onDone) {
     tweens.push({ obj, from: obj.position.clone(), to: to.clone(), t: 0, dur, onDone });
   }
   var ease = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  var mondFlug = null;
+  function molekuelFog(aktiv) {
+    molecule.group.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of mats) {
+        m.fog = aktiv;
+        m.needsUpdate = true;
+      }
+    });
+  }
+  function starteMondFlug() {
+    const start = molecule.group.position.clone();
+    const richtung = camera.position.clone().sub(mond.position).normalize();
+    const ziel = mond.position.clone().addScaledVector(richtung, 13.5);
+    const ctrl = start.clone().lerp(ziel, 0.5).add(new Vector3(0, 6, 16));
+    molekuelFog(false);
+    const sphere = new Box3().setFromObject(molecule.group).getBoundingSphere(new Sphere());
+    const lokalR = sphere.radius / molecule.group.scale.x;
+    const zielSkala = MathUtils.clamp(5.5 / lokalR, 0.35, 3.5);
+    mondFlug = {
+      phase: "flug",
+      t: 0,
+      dauer: 4.5,
+      start,
+      ctrl,
+      ziel,
+      skala: molecule.group.scale.x,
+      zielSkala
+    };
+    document.getElementById("erfolg").hidden = true;
+  }
+  function stoppeMondFlug() {
+    if (!mondFlug || !molecule) {
+      mondFlug = null;
+      return;
+    }
+    const skala = mondFlug.skala || molecule.group.scale.x;
+    mondFlug = null;
+    molekuelFog(true);
+    stelleAufloesungZurueck();
+    molecule.group.visible = true;
+    molecule.group.position.copy(MOLECULE_POS);
+    molecule.group.scale.setScalar(skala);
+  }
+  function flussMaterialien(aktiv) {
+    molecule.group.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      if (aktiv) {
+        if (o.userData.matOrig) return;
+        const orig = Array.isArray(o.material) ? o.material : [o.material];
+        o.userData.matOrig = o.material;
+        const klone = orig.map((m) => {
+          const k = m.clone();
+          k.transparent = true;
+          return k;
+        });
+        o.material = Array.isArray(o.material) ? klone : klone[0];
+      } else if (o.userData.matOrig) {
+        const klone = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of klone) m.dispose();
+        o.material = o.userData.matOrig;
+        delete o.userData.matOrig;
+      }
+    });
+  }
+  function starteAufloesung() {
+    flussMaterialien(true);
+    molecule.group.traverse((o) => {
+      if (!o.isMesh || !o.userData.socket) return;
+      o.userData.flussOrig = o.position.clone();
+      o.userData.flussDir = new Vector3(
+        Math.random() - 0.5,
+        Math.random() - 0.5,
+        Math.random() - 0.5
+      ).normalize();
+    });
+    mondFlug = { phase: "flux", t: 0, dauer: 2.2, skala: mondFlug.skala };
+  }
+  function wendeAufloesungAn(k) {
+    molecule.group.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of mats) m.opacity = 1 - k;
+      if (o.userData.flussOrig) {
+        o.position.copy(o.userData.flussOrig).addScaledVector(o.userData.flussDir, 2.5 * k);
+      }
+    });
+  }
+  function stelleAufloesungZurueck() {
+    flussMaterialien(false);
+    molecule.group.traverse((o) => {
+      if (!o.userData.flussOrig) return;
+      o.position.copy(o.userData.flussOrig);
+      delete o.userData.flussOrig;
+      delete o.userData.flussDir;
+    });
+  }
+  function beendeAufloesung() {
+    stelleAufloesungZurueck();
+    molecule.group.visible = false;
+    mondFlug = { phase: "fort", skala: mondFlug.skala };
+  }
   function setPointer(e) {
     const r = renderer.domElement.getBoundingClientRect();
     pointer.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
@@ -32252,17 +32443,17 @@ void main() {
     kasten.attach(b);
     updateCounter();
   }
-  function findCandidate(b) {
-    raycaster.setFromCamera(pointer, camera);
-    const bp = b.getWorldPosition(new Vector3()).project(camera);
-    let best = null, bestD = 0.09;
+  function findSocketAtPointer(sym) {
+    if (!molecule) return null;
+    let best = null, bestD = 0.07;
     const v = new Vector3();
     for (const node of molecule.sockets) {
-      if (node.filledBy || node.element !== b.userData.symbol) continue;
+      if (node.filledBy || node.reserved) continue;
+      if (sym && node.element !== sym) continue;
       v.copy(node.localPos);
       molecule.group.localToWorld(v);
       v.project(camera);
-      const d = Math.hypot(v.x - bp.x, v.y - bp.y);
+      const d = Math.hypot(v.x - pointer.x, v.y - pointer.y);
       if (d < bestD) {
         bestD = d;
         best = node;
@@ -32276,66 +32467,173 @@ void main() {
     highlighted = node;
     if (highlighted) molecule.setHighlight(highlighted, true);
   }
-  renderer.domElement.addEventListener("pointermove", (e) => {
-    setPointer(e);
-    if (dragged) {
-      raycaster.setFromCamera(pointer, camera);
-      raycaster.ray.intersectPlane(dragPlane, dragTarget);
-      setHighlight(findCandidate(dragged));
+  var magEl = document.getElementById("magazin");
+  var magSymEl = document.getElementById("magSym");
+  var magTextEl = document.getElementById("magText");
+  var cursorBadgeEl = document.getElementById("cursorBadge");
+  function suitableTextColor(hex) {
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    const helligkeit = 0.299 * r + 0.587 * g + 0.114 * b;
+    return helligkeit < 140 ? "#ffffff" : "#06121a";
+  }
+  function aktualisiereMagazinUI() {
+    if (!magazin) {
+      magEl.hidden = true;
+      cursorBadgeEl.hidden = true;
+      document.body.classList.remove("magazinAktiv");
       return;
     }
-    const b = pickBall();
+    const el = EL_BY_Z.get(magazin.z);
+    const hex = `#${el.color.toString(16).padStart(6, "0")}`;
+    const schrift = suitableTextColor(hex);
+    magEl.hidden = false;
+    magSymEl.textContent = magazin.symbol;
+    magSymEl.style.background = hex;
+    magSymEl.style.color = schrift;
+    magTextEl.innerHTML = `${el.name} <b>\xD7${magazin.count}</b>`;
+    cursorBadgeEl.hidden = false;
+    cursorBadgeEl.textContent = magazin.symbol;
+    cursorBadgeEl.style.background = hex;
+    cursorBadgeEl.style.color = schrift;
+    document.body.classList.add("magazinAktiv");
+  }
+  function ladeMagazin(z, symbol) {
+    if (magazin) molecule.setElementTargets(magazin.symbol, false);
+    const count = molecule.sockets.filter(
+      (s) => !s.filledBy && !s.reserved && s.element === symbol
+    ).length;
+    magazin = { z, symbol, count };
+    if (count > 0) molecule.setElementTargets(symbol, true);
+    aktualisiereMagazinUI();
+  }
+  function leereMagazin() {
+    if (magazin && molecule) molecule.setElementTargets(magazin.symbol, false);
+    magazin = null;
+    aktualisiereMagazinUI();
+  }
+  function setzeAtom(node) {
+    if (node.filledBy || node.reserved) return;
+    node.reserved = true;
+    let b = balls.find((x) => !x.userData.socket && !x.userData.inFlight && x.userData.z === magazin.z);
+    let neu = false;
+    if (!b) {
+      b = makeBall(EL_BY_Z.get(magazin.z), 0);
+      neu = true;
+    }
+    b.userData.inFlight = true;
+    b.userData.fromMolecule = false;
+    molecule.group.attach(b);
+    tweenPos(b, node.localPos, 0.35, () => {
+      b.userData.inFlight = false;
+      node.reserved = false;
+      node.filledBy = b;
+      b.userData.socket = node;
+      molecule.setFilled(node, true);
+      if (!neu) {
+        freeSlot(b.userData.z, b.userData.slot);
+        makeBall(EL_BY_Z.get(b.userData.z), takeSlot(b.userData.z));
+      }
+      updateCounter();
+    });
+    magazin.count--;
+    if (magazin.count <= 0) leereMagazin();
+    else aktualisiereMagazinUI();
+  }
+  function falscheZuordnung(node) {
+    if (node.filledBy || node.reserved) return;
+    node.reserved = true;
+    let b = balls.find((x) => !x.userData.socket && !x.userData.inFlight && x.userData.z === magazin.z);
+    let neu = false;
+    if (!b) {
+      b = makeBall(EL_BY_Z.get(magazin.z), 0);
+      neu = true;
+    }
+    b.userData.inFlight = true;
+    molecule.group.attach(b);
+    tweenPos(b, node.localPos, 0.35, () => {
+      flashKugel(b, () => {
+        if (!balls.includes(b)) return;
+        node.reserved = false;
+        kasten.attach(b);
+        tweenPos(b, b.userData.home, 0.5, () => {
+          removeBall(b);
+          if (!neu) {
+            freeSlot(b.userData.z, b.userData.slot);
+            makeBall(EL_BY_Z.get(b.userData.z), takeSlot(b.userData.z));
+          }
+        });
+      });
+    });
+  }
+  function flashKugel(b, done) {
+    const mat = b.material;
+    mat.emissive.set(16720418);
+    let n = 0;
+    const blink = () => {
+      mat.emissiveIntensity = n % 2 === 0 ? 1.8 : 0;
+      n++;
+      if (n < 6) setTimeout(blink, 110);
+      else {
+        mat.emissive.set(0);
+        mat.emissiveIntensity = 0;
+        done();
+      }
+    };
+    blink();
+  }
+  renderer.domElement.addEventListener("pointermove", (e) => {
+    setPointer(e);
+    touchMove(e);
+    if (magazin) {
+      cursorBadgeEl.style.left = `${e.clientX}px`;
+      cursorBadgeEl.style.top = `${e.clientY}px`;
+    }
+    const node = magazin ? findSocketAtPointer(magazin.symbol) : null;
+    if (node !== highlighted) setHighlight(node);
+    const b = node ? null : pickBall();
     if (b !== hovered) {
       if (hovered) hovered.scale.setScalar(1);
       hovered = b;
       if (hovered) hovered.scale.setScalar(1.1);
-      renderer.domElement.style.cursor = hovered ? "grab" : "default";
+    }
+    if (!document.body.classList.contains("magazinAktiv")) {
+      renderer.domElement.style.cursor = node || hovered ? "pointer" : "default";
     }
   });
   renderer.domElement.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0 || !molecule) return;
-    setPointer(e);
-    const b = pickBall();
-    if (!b) return;
-    if (b.userData.socket) detach(b);
-    b.userData.dragging = true;
-    dragged = b;
-    molecule.setElementTargets(b.userData.symbol, true);
-    controls.enabled = false;
-    renderer.domElement.style.cursor = "grabbing";
-    try {
-      renderer.domElement.setPointerCapture(e.pointerId);
-    } catch {
-    }
+    if (e.button !== 0) return;
+    if (touchDown(e)) return;
+    downAt = { x: e.clientX, y: e.clientY };
   });
   renderer.domElement.addEventListener("pointerup", (e) => {
-    if (!dragged) return;
-    const b = dragged;
-    dragged = null;
-    b.userData.dragging = false;
-    controls.enabled = true;
-    renderer.domElement.style.cursor = "default";
-    setPointer(e);
-    const cand = findCandidate(b);
-    setHighlight(null);
-    molecule.setElementTargets(b.userData.symbol, false);
-    if (cand) {
-      b.userData.fromMolecule = false;
-      molecule.group.attach(b);
-      tweenPos(b, cand.localPos, 0.35, () => {
-        cand.filledBy = b;
-        b.userData.socket = cand;
-        molecule.setFilled(cand, true);
-        freeSlot(b.userData.z, b.userData.slot);
-        makeBall(EL_BY_Z.get(b.userData.z), takeSlot(b.userData.z));
-        updateCounter();
-      });
-    } else {
-      const wasFrom = b.userData.fromMolecule;
-      tweenPos(b, b.userData.home, 0.55, () => {
-        if (wasFrom) removeBall(b);
-      });
+    touchUp(e);
+    if (e.button !== 0 || !downAt || !molecule) {
+      downAt = null;
+      return;
     }
+    const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y);
+    downAt = null;
+    if (moved > 6) return;
+    setPointer(e);
+    const node = magazin ? findSocketAtPointer(null) : null;
+    if (node && magazin) {
+      if (node.element === magazin.symbol) {
+        if (magazin.count > 0) setzeAtom(node);
+      } else {
+        falscheZuordnung(node);
+      }
+      return;
+    }
+    const b = pickBall();
+    if (!b) return;
+    if (b.userData.socket) {
+      detach(b);
+      tweenPos(b, b.userData.home, 0.55, () => removeBall(b));
+      return;
+    }
+    ladeMagazin(b.userData.z, b.userData.symbol);
   });
   var counterEl = document.getElementById("counter");
   function updateCounter() {
@@ -32343,9 +32641,30 @@ void main() {
     const filled = molecule.sockets.filter((s) => s.filledBy).length;
     counterEl.textContent = `${filled} / ${molecule.sockets.length}`;
   }
+  var minBtn = document.getElementById("minBtn");
+  minBtn.addEventListener("click", () => {
+    const minimiert = document.getElementById("ui").classList.toggle("minimiert");
+    minBtn.textContent = minimiert ? "+" : "\u2013";
+    minBtn.title = minimiert ? "Maximieren" : "Minimieren";
+  });
+  var missionBox = document.getElementById("mission");
+  if (!localStorage.getItem("missionGesehen")) missionBox.hidden = false;
+  document.getElementById("missionBtn").addEventListener("click", () => {
+    missionBox.hidden = true;
+    localStorage.setItem("missionGesehen", "1");
+  });
+  document.getElementById("missionLink").addEventListener("click", (e) => {
+    e.preventDefault();
+    missionBox.hidden = false;
+  });
   document.getElementById("resetBtn").addEventListener("click", () => {
     if (!molecule) return;
+    leereMagazin();
+    stoppeMondFlug();
+    erfolgGezeigt = false;
+    document.getElementById("erfolg").hidden = true;
     for (const node of molecule.sockets) {
+      node.reserved = false;
       const b = node.filledBy;
       if (!b) continue;
       detach(b);
@@ -32357,15 +32676,56 @@ void main() {
     requestAnimationFrame(tick);
     const dt = Math.min(clock.getDelta(), 0.1);
     const t = clock.elapsedTime;
-    sky.rotation.y += SKY_SPIN * dt;
+    sky.rotateOnAxis(SKY_ACHSE, SKY_SPIN * dt);
+    mond.rotation.y += MOON_SPIN * dt;
+    if (mondHaut && mondBlendIst !== mondBlendZiel) {
+      const schritt = MOND_BLEND_MAX / 5 * dt;
+      mondBlendIst += MathUtils.clamp(mondBlendZiel - mondBlendIst, -schritt, schritt);
+      mondHaut.material.opacity = mondBlendIst;
+    }
     if (molecule) {
       molecule.group.rotation.y += dt * 0.22;
-      molecule.group.position.y = MOLECULE_POS.y + Math.sin(t * 0.7) * 0.12;
+      if (mondFlug && mondFlug.phase === "flug") {
+        mondFlug.t += dt;
+        const k = ease(Math.min(1, mondFlug.t / mondFlug.dauer));
+        const a = mondFlug.start.clone().lerp(mondFlug.ctrl, k);
+        const b = mondFlug.ctrl.clone().lerp(mondFlug.ziel, k);
+        molecule.group.position.copy(a.lerp(b, k));
+        molecule.group.scale.setScalar(
+          MathUtils.lerp(mondFlug.skala, mondFlug.zielSkala, k)
+        );
+        if (mondFlug.t >= mondFlug.dauer) mondFlug = { phase: "gedockt", rest: 2.5, skala: mondFlug.skala };
+      } else if (mondFlug && mondFlug.phase === "warten") {
+        mondFlug.rest -= dt;
+        if (mondFlug.rest <= 0) starteMondFlug();
+        else molecule.group.position.y = MOLECULE_POS.y + Math.sin(t * 0.7) * 0.12;
+      } else if (mondFlug && mondFlug.phase === "gedockt") {
+        mondFlug.rest -= dt;
+        if (mondFlug.rest <= 0) starteAufloesung();
+      } else if (mondFlug && mondFlug.phase === "flux") {
+        mondFlug.t += dt;
+        const k = Math.min(1, mondFlug.t / mondFlug.dauer);
+        wendeAufloesungAn(k);
+        if (k >= 1) beendeAufloesung();
+      } else if (!mondFlug) {
+        molecule.group.position.y = MOLECULE_POS.y + Math.sin(t * 0.7) * 0.12;
+      }
     }
-    if (dragged) {
-      dragLocal.copy(dragTarget);
-      kasten.worldToLocal(dragLocal);
-      dragged.position.lerp(dragLocal, 1 - Math.pow(1e-4, dt));
+    if (molecule && molecule.sockets.length > 0 && molecule.sockets.every((n) => n.filledBy)) {
+      if (!erfolgGezeigt) {
+        erfolgGezeigt = true;
+        document.getElementById("erfolg").hidden = false;
+        mondFlug = { phase: "warten", rest: 1.6 };
+        if (!geloesteMolekuele.has(molekId)) {
+          geloesteMolekuele.add(molekId);
+          sichereMondHaut();
+          aktualisiereMondBlend();
+        }
+      }
+    } else if (erfolgGezeigt) {
+      erfolgGezeigt = false;
+      document.getElementById("erfolg").hidden = true;
+      if (mondFlug) stoppeMondFlug();
     }
     for (let i = tweens.length - 1; i >= 0; i--) {
       const tw = tweens[i];
@@ -32387,7 +32747,6 @@ void main() {
     renderer.setSize(window.innerWidth, window.innerHeight);
     composer.setSize(window.innerWidth, window.innerHeight);
     if (!benutzerInteragiert) passeKameraEin();
-    verankereUI();
   });
   (async function init() {
     const res = await fetch("molekuele.json");
@@ -32403,11 +32762,13 @@ void main() {
     renderer,
     balls,
     controls,
+    sky,
+    SKY_ACHSE,
     get molecule() {
       return molecule;
     },
-    get dragged() {
-      return dragged;
+    get magazin() {
+      return magazin;
     },
     screenPos(obj) {
       const v = new Vector3();

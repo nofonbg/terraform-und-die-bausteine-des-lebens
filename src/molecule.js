@@ -155,7 +155,7 @@ export function buildMolecule(def) {
 
   // Äste glühen erst, wenn ein ENDKNOTEN gefüllt ist (unbesetzt = dunkles Metall)
   const BOND_DIM = 0.12, BOND_LIT = 1.7;
-  const TARGET_GLOW = 1.4;   // Glow aller Ziel-Sockets beim Ziehen einer Kugel
+
   let targetEl = null;       // Element, dessen freie Sockets gerade als Ziel leuchten
   const UP = new THREE.Vector3(0, 1, 0);
   const bondList = [];
@@ -231,32 +231,23 @@ export function buildMolecule(def) {
     sockets.push(node);
   }
 
-  // Drag-Feedback: der nächste kompatible Socket leuchtet besonders stark
+  // Hover-Feedback: der Socket unter dem Cursor wächst (ohne Färbung)
   function setHighlight(node, on) {
     if (!node || node.filledBy) return;
-    if (on) {
-      node.ringMat.emissiveIntensity = 2.6;
-      node.ring.scale.setScalar(1.25);
-    } else {
-      node.ring.scale.setScalar(1);
-      node.ringMat.emissiveIntensity = targetEl && node.element === targetEl ? TARGET_GLOW : 0;
-    }
+    node.ring.scale.setScalar(on ? 1.25 : 1);
   }
 
-  // Beim Ziehen einer Kugel leuchten ALLE freien Sockets ihres Elements auf
+  // Bei der Auswahl eines Elements färben sich die Ringe NICHT mehr;
+  // nur die Auswahl wird für die Fill-/Detach-Logik gemerkt
   function setElementTargets(symbol, on) {
     targetEl = on ? symbol : null;
-    for (const node of sockets) {
-      if (node.filledBy) continue;
-      node.ringMat.emissiveIntensity = on && node.element === symbol ? TARGET_GLOW : 0;
-    }
   }
 
   function setFilled(node, filled) {
     node.ring.scale.setScalar(filled ? 1.3 : 1);
-    // gefüllt: orange (aktuelle Farbe) – leer: silbergrau
+    // gefüllt: orange – leer: silbergrau
     node.ringMat.color.set(filled ? 0xff9a3c : 0xb4bac3);
-    node.ringMat.emissiveIntensity = filled ? 2.0 : (targetEl && node.element === targetEl ? TARGET_GLOW : 0);
+    node.ringMat.emissiveIntensity = filled ? 2.0 : 0;
     node.coreMat.emissiveIntensity = filled ? 1.0 : 0.3;
     refreshBonds(node);
   }

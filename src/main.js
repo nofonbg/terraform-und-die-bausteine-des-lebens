@@ -61,16 +61,33 @@ controls.dampingFactor = 0.06;
 controls.minDistance = 4;
 controls.maxDistance = 55;
 controls.maxPolarAngle = 1.48;
+// Panning auch mit mittlerer Maustaste (rechts = verschieben ist Default);
+// zoomen läuft über das Mausrad
+controls.mouseButtons.MIDDLE = THREE.MOUSE.PAN;
 
-// ---- Ausgangszoom: Setzkasten füllt das Bildschirmformat ----
+// ---- Ausgangszoom: Kasten füllt die Breite und steht unten am Rand ----
 // Distanz wird aus dem Fenster-Seitenverhältnis berechnet, damit der Kasten
-// (Breite 18 Zellen × KASTEN_SCALE) die Bildbreite füllt. Bis der Nutzer
-// selbst zoomt/rotiert, wird bei Fensteränderungen neu eingerahmt.
+// (Breite 18 Zellen × KASTEN_SCALE) die Bildbreite füllt. Die Kamera wird
+// so hochgefahren, dass der Kasten knapp über dem unteren Bildschirmrand
+// steht; oben bleibt Platz für Molekül und Himmel. Bis der Nutzer selbst
+// zoomt/rotiert, wird bei Fensteränderungen neu eingerahmt.
 const CASE_HALF_W = (8.5 + 0.5 + 0.4) * KASTEN_SCALE;             // inkl. Umriss + Puffer
-const CASE_MID_Y = ((cellY(0) + CS / 2) + (cellY(8) - CS / 2)) / 2 * KASTEN_SCALE;
-const CASE_HALF_H = ((cellY(0) + CS / 2) - (cellY(8) - CS / 2)) / 2 * KASTEN_SCALE + 0.7;
+const CASE_TOP_Y = (cellY(0) + CS / 2) * KASTEN_SCALE;
+const CASE_BOTTOM_Y = (cellY(9) - CS / 2) * KASTEN_SCALE - 0.5;   // unterste Reihe (Ac–Lr) inkl. Umriss
+const CASE_HALF_H = (CASE_TOP_Y - CASE_BOTTOM_Y) / 2;
+const CASE_FRONT_Z = 0.49;          // Vorderkante des Kastens (nach KASTEN_SCALE)
 let benutzerInteragiert = false;
 controls.addEventListener('start', () => { benutzerInteragiert = true; });
+
+// ---- Ankerpunkte (Kasten-Ebene, nach KASTEN_SCALE) ----
+// Molekül: Mitte über Sc…Zn (Spalten 2–11), eine halbe Reihe darüber
+const ANKER_MOLEKUEL = new THREE.Vector3(
+  ((cellX(2) + cellX(11)) / 2) * KASTEN_SCALE,
+  (cellY(3) + PITCH / 2) * KASTEN_SCALE,
+  CASE_FRONT_Z,
+);
+// Info-Panel: reine CSS-Positionierung (50 px oben/rechts, responsiv) –
+// kein 3D-Anker mehr nötig
 
 function passeKameraEin() {
   const aspect = window.innerWidth / window.innerHeight;
@@ -78,29 +95,43 @@ function passeKameraEin() {
   const dH = CASE_HALF_W / (tanV * aspect);   // Breite füllen
   const dV = CASE_HALF_H / tanV;              // Höhe sicherstellen
   const dist = Math.max(dH, dV) * 1.1;        // kleiner Rand
-  camera.position.set(0, CASE_MID_Y + 0.5, dist);
-  controls.target.set(0, CASE_MID_Y, 0);
+  // Ziel so wählen, dass die Kastenunterkante knapp über dem unteren
+  // Bildschirmrand liegt (knapper Bodenabstand)
+  const targetY = CASE_BOTTOM_Y + tanV * dist;
+  camera.position.set(0, targetY + 0.5, dist);
+  controls.target.set(0, targetY, 0);
   controls.update();
+  verankereMolecule();
 }
-passeKameraEin();
 
-// ---- Info-Panel mittig in die dreizeilige Vertiefung des Setzkastens ----
-// Freie Zone der Silhouette: Spalten 2–12 in Zeile 0–2; die Panel-Mitte
-// wird auf diesen Weltpunkt projiziert (CSS: translate(-50%, -50%)).
-const uiEl = document.getElementById('ui');
-function verankereUI() {
-  const v = new THREE.Vector3(
-    ((cellX(2) + cellX(12)) / 2) * KASTEN_SCALE,
-    ((cellY(0) + PITCH / 2) + (cellY(2) - PITCH / 2)) / 2 * KASTEN_SCALE,
-    0,
+// Das Molekül schwebt weiter vorne (z = DRAG_PLANE_Z) und wirkt dadurch
+// größer/versetzt: y/x werden perspektivisch so gesetzt, dass die
+// Bildschirmprojektion genau auf ANKER_MOLEKUEL (halbe Reihe über Sc…Zn)
+// fällt – optisch schwebt es dort, auch bei unterschiedlichen Fenstern.
+function verankereMolecule() {
+  const k = (camera.position.z - DRAG_PLANE_Z) / (camera.position.z - CASE_FRONT_Z);
+  MOLECULE_POS.x = ANKER_MOLEKUEL.x * k;
+  MOLECULE_POS.y = camera.position.y + (ANKER_MOLEKUEL.y - camera.position.y) * k;
+  // Headroom: die Leerfläche über dem Gerüst auf die Hälfte verkürzen, die
+  // andere Hälfte bleibt als Rand oben frei (Platz für größere Moleküle).
+  if (!molecule) return;
+  molecule.group.position.copy(MOLECULE_POS);
+  molecule.group.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(molecule.group);
+  const p = new THREE.Vector3(
+    (box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2,
   );
   camera.updateMatrixWorld();
-  v.project(camera);
+  p.project(camera);
   const r = renderer.domElement.getBoundingClientRect();
-  uiEl.style.left = `${r.left + ((v.x + 1) / 2) * r.width}px`;
-  uiEl.style.top = `${r.top + ((1 - v.y) / 2) * r.height}px`;
+  const gapPx = ((1 - p.y) / 2) * r.height;   // Leerfläche bis Bildschirmoberkante
+  if (gapPx > 0) {
+    const worldPerPx = (2 * Math.tan((camera.fov / 2) * Math.PI / 180) *
+      (camera.position.z - MOLECULE_POS.z)) / r.height;
+    MOLECULE_POS.y += 0.5 * gapPx * worldPerPx;
+  }
 }
-verankereUI();
+passeKameraEin();
 
 // Reflections-Environment (für Metall-Look)
 const pmrem = new THREE.PMREMGenerator(renderer);
@@ -141,9 +172,14 @@ scene.add(kasten);
 // Wie im Drohne-Projekt: Textur auf einer großen Kugel (von innen sichtbar),
 // die sich mit 1 Umdrehung pro 12 Minuten (= 0.5°/s) um die Kugelachse dreht.
 const SKY_SPIN = (Math.PI * 2) / (12 * 60); // rad pro Sekunde
+// Drehungsachse der Universumskugel: 30° gegen die Lotrechte gekippt
+// (wie die Erdachse) – die Nebelbänder wandern dann schräg über den Himmel.
+const SKY_TILT = THREE.MathUtils.degToRad(30);
+const SKY_ACHSE = new THREE.Vector3(Math.sin(SKY_TILT), Math.cos(SKY_TILT), 0);
 const skyTex = new THREE.TextureLoader().load('assets/nebel.webp');
 skyTex.colorSpace = THREE.SRGBColorSpace;
 skyTex.wrapS = THREE.RepeatWrapping;
+skyTex.flipY = false; // um die waagerechte Achse spiegeln: Farbbänder oben
 const sky = new THREE.Mesh(
   new THREE.SphereGeometry(180, 64, 40),
   // fog:false, damit der Nebel nicht im Szenennebel untergeht
@@ -151,6 +187,53 @@ const sky = new THREE.Mesh(
 );
 sky.renderOrder = -1; // zuerst zeichnen, danach decken alle Objekte korrekt ab
 scene.add(sky);
+
+// ---- Mond: Kugel mit Foto-Textur, oben links, teilweise außerhalb des Bildschirms ----
+// Steht weit entfernt (r = 180-Himmel liegt dahinter), unbeleuchtet (Basic-
+// Material) und ohne Szenennebel. Eigene langsame Rotation wie der Himmel.
+const MOON_SPIN = (Math.PI * 2) / (10 * 60); // 1 Umdrehung pro 10 Minuten
+const moonTex = new THREE.TextureLoader().load('assets/mond.jpg');
+moonTex.colorSpace = THREE.SRGBColorSpace;
+const mond = new THREE.Mesh(
+  new THREE.SphereGeometry(9, 48, 32),
+  new THREE.MeshBasicMaterial({ map: moonTex, fog: false }),
+);
+// Position so gewählt, dass der Mond in der Standard-Ansicht oben links
+// sitzt und ein kleiner Teil über den Bildrand hinausragt
+mond.position.set(-49.5, 47.5, -108);
+mond.rotation.z = 0.09; // leichte Achsenneigung
+scene.add(mond);
+
+// ---- Mond-Überblendung: jede gelöste Molekülart mischt assets/mond-neu.jpg ----
+// Anteil = 70 % × (gelöste Molekülarten / alle Moleküle im JSON), maximal 70 %.
+// Wachsen die Moleküle im JSON, sinkt der Beitrag pro Lösung automatisch.
+const MOND_BLEND_MAX = 0.7;
+const mondHautTex = new THREE.TextureLoader().load('assets/mond-neu.jpg');
+mondHautTex.colorSpace = THREE.SRGBColorSpace;
+let mondHaut = null;          // zweite Kugel knapp über der Mondoberfläche
+let mondBlendIst = 0;         // aktuell sichtbarer Überblendungsanteil (0..0.7)
+let mondBlendZiel = 0;
+const geloesteMolekuele = new Set(); // Arten, die bereits vollständig gebaut wurden
+
+function sichereMondHaut() {
+  if (mondHaut) return;
+  mondHaut = new THREE.Mesh(
+    mond.geometry,
+    new THREE.MeshBasicMaterial({
+      map: mondHautTex, transparent: true, opacity: 0, fog: false, depthWrite: false,
+    }),
+  );
+  mondHaut.scale.setScalar(1.003); // knapp über der Originaloberfläche
+  mond.add(mondHaut);              // erbt Rotation + Neigung des Mondes
+}
+
+function aktualisiereMondBlend() {
+  const gesamt = Object.keys(molekulDaten.molekuele).length;
+  mondBlendZiel = Math.min(
+    MOND_BLEND_MAX,
+    MOND_BLEND_MAX * (geloesteMolekuele.size / gesamt),
+  );
+}
 
 // ---- Staub-Partikel (Atmosphäre) ----
 // Keine Partikel vor der Setzkasten-Fläche, damit keine Sterne durch die Fächer zu leuchten scheinen.
@@ -180,6 +263,16 @@ scene.add(sky);
     box(CS, T, D, x, y - CS / 2 + T / 2, 0);           // unten
     box(T, CS - 2 * T, D, x - CS / 2 + T / 2, y, 0);   // links
     box(T, CS - 2 * T, D, x + CS / 2 - T / 2, y, 0);   // rechts
+  }
+  // Die beiden Platzhalter-Zellen (57-71 / 89-103) bekommen denselben
+  // Kastenbau wie echte Elemente – sonst sieht man von hinten durch.
+  for (const p of PLACEHOLDERS) {
+    const x = cellX(p.col), y = cellY(p.row);
+    box(CS, CS, 0.06, x, y, -D / 2 + 0.03);
+    box(CS, T, D, x, y + CS / 2 - T / 2, 0);
+    box(CS, T, D, x, y - CS / 2 + T / 2, 0);
+    box(T, CS - 2 * T, D, x - CS / 2 + T / 2, y, 0);
+    box(T, CS - 2 * T, D, x + CS / 2 - T / 2, y, 0);
   }
   const walls = new THREE.Mesh(mergeGeometries(geos), metalMat);
   kasten.add(walls);
@@ -280,8 +373,9 @@ function makePlaceholderTexture(p) {
   return tex;
 }
 for (const p of PLACEHOLDERS) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.92), new THREE.MeshBasicMaterial({ map: makePlaceholderTexture(p) }));
-  m.position.set(cellX(p.col), cellY(p.row), -0.1);
+  // Karte sitzt bündig an der Rückwand des Fachs (Innenbreite CS-2T = 0.78)
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.76), new THREE.MeshBasicMaterial({ map: makePlaceholderTexture(p) }));
+  m.position.set(cellX(p.col), cellY(p.row), -D / 2 + 0.065);
   kasten.add(m);
 }
 
@@ -347,6 +441,7 @@ let molecule = null;
 function baueMolecule() {
   const m = molekulDaten.molekuele[molekId];
   if (!m.varianten[formId]) formId = Object.keys(m.varianten)[0];
+  mondFlug = null; // neuer Flug für das neue Molekül
   if (molecule) scene.remove(molecule.group);
   molecule = buildMolecule(m.varianten[formId]);
   molecule.group.scale.setScalar(m.skala || 1.1);
@@ -354,14 +449,14 @@ function baueMolecule() {
   molecule.group.rotation.x = 0.1;
   molecule.group.add(molLight);
   scene.add(molecule.group);
+  verankereMolecule(); // Headroom-Korrektur für die neue Skelett-Größe
 }
 
 // Alle Kugeln entfernen und Fächer komplett neu füllen (bei Molekül-/Variantenwechsel)
 function baueBaeckerNeu() {
-  dragged = null;
+  leereMagazin(); // Magazin hängt am alten Molekül -> zurücksetzen
   highlighted = null;
   hovered = null;
-  controls.enabled = true;
   tweens.length = 0;
   for (const b of [...balls]) removeBall(b);
   usedSlots.clear();
@@ -428,21 +523,172 @@ const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.in
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
-// ---- Interaktion: Drag & Drop ----
+// ---- Interaktion: Fach anklicken = Magazin laden, Socket anklicken = Atom setzen ----
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
-const dragTarget = new THREE.Vector3();
-const dragLocal = new THREE.Vector3();
-const dragPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -DRAG_PLANE_Z);
-let dragged = null;
 let hovered = null;
 let highlighted = null;
+let magazin = null;      // { z, symbol, count } – wird per Fach-Klick geladen
+let erfolgGezeigt = false; // Erfolgsmeldung nur einmal pro vollständigem Molekül
+let downAt = null;       // Klick von Orbit-Rotationen unterscheiden
+
+// ---- Touch-Gesten (iPad & Co.): Kamera-Zwei-Finger-Gesten von Klicks trennen ----
+// Sobald ein zweiter Finger den Bildschirm berührt, ist die Geste ein
+// Kamera-Kommando (Pan/Pinch) und darf NIEMALS als Klick auf ein Fach oder
+// einen Platzhalter gewertet werden. Nach Ende einer Zwei-Finger-Geste folgt
+// eine kurze Sperrfrist gegen „versehentliche" Klicks.
+const TOUCH_GESTEN_SPRE = 300; // ms Sperre nach Zwei-Finger-Geste
+const aktiveTouchZeiger = new Set();
+let touchGesteAktiv = false;
+let touchSperreBis = 0;
+
+// Zwei-Finger-Geste auf Touchgeräten (iPad & Co.): OrbitControls macht aus
+// zwei Fingern automatisch Pan/Pinch. Fürs Spiel gilt: sobald ein zweiter
+// Finger den Bildschirm berührt, wird die Geste als Kamera-Kommando markiert
+// (das erste pointerdown wird verworfen) und nach Ende der Geste folgt eine
+// kurze Sperrfrist gegen versehentliche Klicks.
+function touchDown(e) {
+  if (e.pointerType !== 'touch') return false;
+  if (!e.isPrimary) return true; // Zweiter Finger: OrbitControls übernimmt
+  if (Date.now() < touchSperreBis) return true;
+  aktiveTouchZeiger.clear();
+  aktiveTouchZeiger.add(e.pointerId);
+  touchGesteAktiv = false;
+  return false;
+}
+function touchMove(e) {
+  if (e.pointerType !== 'touch') return;
+  if (aktiveTouchZeiger.has(e.pointerId)) return;
+  if (aktiveTouchZeiger.size === 0) return;
+  if (aktiveTouchZeiger.size === 1) {
+    aktiveTouchZeiger.add(e.pointerId); // Zweiter Finger gesetzt → Gesten-Modus
+    touchGesteAktiv = true;
+    downAt = null; // laufenden Fach-Klick verwerfen
+  }
+}
+function touchUp(e) {
+  if (e.pointerType !== 'touch') return;
+  aktiveTouchZeiger.delete(e.pointerId);
+  if (touchGesteAktiv && aktiveTouchZeiger.size === 0) {
+    touchGesteAktiv = false;
+    touchSperreBis = Date.now() + TOUCH_GESTEN_SPRE; // Klick-Sperre nach Gesten
+  }
+}
 
 const tweens = [];
 function tweenPos(obj, to, dur, onDone) {
   tweens.push({ obj, from: obj.position.clone(), to: to.clone(), t: 0, dur, onDone });
 }
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+// ---- Mond-Flug: nach der Erfolgsmeldung wandert das Molekül zum Mond ----
+// Phasen: 'warten' (kurze Pause mit Erfolgsmeldung) → 'flug' (Bézier-Kurve
+// zum Mond, dabei Umskalierung) → 'gedockt' (kurze Pause vor dem Mond)
+// → 'flux' (löst sich auf: Atome treiben auseinander, Gerüst blendet aus)
+// → 'fort' (unsichtbar; Reset/Molekülwechsel stellt alles wieder her)
+let mondFlug = null;
+
+// Im Mond-Entfernt ist das Szenennebel (FogExp2) tödlich – beim Flug
+// abschalten und beim Abbrechen wieder anstellen
+function molekuelFog(aktiv) {
+  molecule.group.traverse((o) => {
+    if (!o.isMesh || !o.material) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of mats) { m.fog = aktiv; m.needsUpdate = true; }
+  });
+}
+
+function starteMondFlug() {
+  const start = molecule.group.position.clone();
+  // Dock-Position: frei vor dem Mond (blickseitig), damit es gut sichtbar ist
+  const richtung = camera.position.clone().sub(mond.position).normalize();
+  const ziel = mond.position.clone().addScaledVector(richtung, 13.5);
+  // Kontrollpunkt: Mitte, leicht zum Betrachter und nach oben gebogen
+  const ctrl = start.clone().lerp(ziel, 0.5).add(new THREE.Vector3(0, 6, 16));
+  molekuelFog(false);
+  // Zielgröße normieren: Souvenir soll vor dem Mond (r = 9) immer ähnlich
+  // groß wirken – egal ob Wasser (3 Atome) oder Zucker (24 Atome)
+  const sphere = new THREE.Box3().setFromObject(molecule.group).getBoundingSphere(new THREE.Sphere());
+  const lokalR = sphere.radius / molecule.group.scale.x;
+  const zielSkala = THREE.MathUtils.clamp(5.5 / lokalR, 0.35, 3.5);
+  mondFlug = {
+    phase: 'flug', t: 0, dauer: 4.5,
+    start, ctrl, ziel,
+    skala: molecule.group.scale.x, zielSkala,
+  };
+  document.getElementById('erfolg').hidden = true; // Overlay weicht dem Flug
+}
+
+function stoppeMondFlug() {
+  if (!mondFlug || !molecule) { mondFlug = null; return; }
+  const skala = mondFlug.skala || molecule.group.scale.x;
+  mondFlug = null;
+  molekuelFog(true);
+  stelleAufloesungZurueck();
+  molecule.group.visible = true;
+  molecule.group.position.copy(MOLECULE_POS);
+  molecule.group.scale.setScalar(skala);
+}
+
+// ---- Auflösung: nach dem Docken löst sich das Molekül vor dem Mond auf ----
+// Die Element-Materialien sind mit den Kasten-Kugeln geteilt und dürfen
+// nicht direkt ausgeblendet werden – deshalb werden sie für die Auflösung
+// pro Mesh geklont und danach wieder zurückgebaut.
+function flussMaterialien(aktiv) {
+  molecule.group.traverse((o) => {
+    if (!o.isMesh || !o.material) return;
+    if (aktiv) {
+      if (o.userData.matOrig) return; // bereits geklont
+      const orig = Array.isArray(o.material) ? o.material : [o.material];
+      o.userData.matOrig = o.material;
+      const klone = orig.map((m) => { const k = m.clone(); k.transparent = true; return k; });
+      o.material = Array.isArray(o.material) ? klone : klone[0];
+    } else if (o.userData.matOrig) {
+      const klone = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of klone) m.dispose();
+      o.material = o.userData.matOrig;
+      delete o.userData.matOrig;
+    }
+  });
+}
+
+function starteAufloesung() {
+  flussMaterialien(true);
+  molecule.group.traverse((o) => {
+    if (!o.isMesh || !o.userData.socket) return; // nur gefüllte Atome treiben auseinander
+    o.userData.flussOrig = o.position.clone();
+    o.userData.flussDir = new THREE.Vector3(
+      Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
+  });
+  mondFlug = { phase: 'flux', t: 0, dauer: 2.2, skala: mondFlug.skala };
+}
+
+function wendeAufloesungAn(k) {
+  molecule.group.traverse((o) => {
+    if (!o.isMesh || !o.material) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of mats) m.opacity = 1 - k;
+    if (o.userData.flussOrig) {
+      o.position.copy(o.userData.flussOrig).addScaledVector(o.userData.flussDir, 2.5 * k);
+    }
+  });
+}
+
+function stelleAufloesungZurueck() {
+  flussMaterialien(false);
+  molecule.group.traverse((o) => {
+    if (!o.userData.flussOrig) return;
+    o.position.copy(o.userData.flussOrig);
+    delete o.userData.flussOrig;
+    delete o.userData.flussDir;
+  });
+}
+
+function beendeAufloesung() {
+  stelleAufloesungZurueck();
+  molecule.group.visible = false; // Restlos verschwunden
+  mondFlug = { phase: 'fort', skala: mondFlug.skala };
+}
 
 function setPointer(e) {
   const r = renderer.domElement.getBoundingClientRect();
@@ -466,17 +712,19 @@ function detach(b) {
   updateCounter();
 }
 
-function findCandidate(b) {
-  raycaster.setFromCamera(pointer, camera);
-  const bp = b.getWorldPosition(new THREE.Vector3()).project(camera);
-  let best = null, bestD = 0.09;
+// Freier Socket in Zeiger-Nähe (Screen-Space); optional auf ein Element begrenzt
+function findSocketAtPointer(sym) {
+  if (!molecule) return null;
+  let best = null, bestD = 0.07;
   const v = new THREE.Vector3();
   for (const node of molecule.sockets) {
-    if (node.filledBy || node.element !== b.userData.symbol) continue;
+    // filledBy: belegt; reserved: ein Atom ist schon auf dem Weg dorthin
+    if (node.filledBy || node.reserved) continue;
+    if (sym && node.element !== sym) continue;
     v.copy(node.localPos);
     molecule.group.localToWorld(v);
     v.project(camera);
-    const d = Math.hypot(v.x - bp.x, v.y - bp.y);
+    const d = Math.hypot(v.x - pointer.x, v.y - pointer.y);
     if (d < bestD) { bestD = d; best = node; }
   }
   return best;
@@ -489,68 +737,201 @@ function setHighlight(node) {
   if (highlighted) molecule.setHighlight(highlighted, true);
 }
 
-renderer.domElement.addEventListener('pointermove', (e) => {
-  setPointer(e);
-  if (dragged) {
-    raycaster.setFromCamera(pointer, camera);
-    raycaster.ray.intersectPlane(dragPlane, dragTarget);
-    setHighlight(findCandidate(dragged));
+// ---- Magazin: Chip links oben + Symbol-Badge am Cursor ----
+const magEl = document.getElementById('magazin');
+const magSymEl = document.getElementById('magSym');
+const magTextEl = document.getElementById('magText');
+const cursorBadgeEl = document.getElementById('cursorBadge');
+
+// Auf dunklen Elementfarben (C, N, S, Fe …) wäre die dunkle Standardschrift
+// unlesbar – dort wechselt sie zu Weiß. Schwelle nach Helligkeitsempfinden.
+function suitableTextColor(hex) {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  const helligkeit = 0.299 * r + 0.587 * g + 0.114 * b; // ITU-R BT.601
+  return helligkeit < 140 ? '#ffffff' : '#06121a';
+}
+
+function aktualisiereMagazinUI() {
+  if (!magazin) {
+    magEl.hidden = true;
+    cursorBadgeEl.hidden = true;
+    document.body.classList.remove('magazinAktiv');
     return;
   }
-  const b = pickBall();
+  const el = EL_BY_Z.get(magazin.z);
+  const hex = `#${el.color.toString(16).padStart(6, '0')}`;
+  const schrift = suitableTextColor(hex);
+  magEl.hidden = false;
+  magSymEl.textContent = magazin.symbol;
+  magSymEl.style.background = hex;
+  magSymEl.style.color = schrift;
+  magTextEl.innerHTML = `${el.name} <b>×${magazin.count}</b>`;
+  cursorBadgeEl.hidden = false;
+  cursorBadgeEl.textContent = magazin.symbol;
+  cursorBadgeEl.style.background = hex;
+  cursorBadgeEl.style.color = schrift;
+  document.body.classList.add('magazinAktiv');
+}
+
+function ladeMagazin(z, symbol) {
+  if (magazin) molecule.setElementTargets(magazin.symbol, false);
+  // So viel Atome wie noch frei: ein Klick auf ein Fach lädt den ganzen Bedarf.
+  // Auch fertig belegte Elemente dürfen regulär gewählt werden (×0) – der
+  // Spieler merkt sich selbst, was das Molekül noch braucht.
+  const count = molecule.sockets.filter(
+    (s) => !s.filledBy && !s.reserved && s.element === symbol).length;
+  magazin = { z, symbol, count };
+  if (count > 0) molecule.setElementTargets(symbol, true);
+  aktualisiereMagazinUI();
+}
+
+function leereMagazin() {
+  if (magazin && molecule) molecule.setElementTargets(magazin.symbol, false);
+  magazin = null;
+  aktualisiereMagazinUI();
+}
+
+// Ein Atom aus dem Magazin fliegt aus dem Fach zum geklickten Socket
+function setzeAtom(node) {
+  if (node.filledBy || node.reserved) return;
+  node.reserved = true; // Socket blockieren: kein zweites Atom darf ihn anpeilen
+  let b = balls.find((x) => !x.userData.socket && !x.userData.inFlight && x.userData.z === magazin.z);
+  let neu = false;
+  if (!b) {
+    // Alle Fach-Kugeln sind gerade in der Luft: Ersatzkugel starten
+    // (wird nicht aus einem Slot entfernt, also auch nicht nachgefüllt)
+    b = makeBall(EL_BY_Z.get(magazin.z), 0);
+    neu = true;
+  }
+  b.userData.inFlight = true;
+  b.userData.fromMolecule = false;
+  molecule.group.attach(b);
+  tweenPos(b, node.localPos, 0.35, () => {
+    b.userData.inFlight = false;
+    node.reserved = false;
+    node.filledBy = b;
+    b.userData.socket = node;
+    molecule.setFilled(node, true);
+    if (!neu) {
+      // Fach wieder auffüllen: alten Platz freigeben, neue Kugel an freier Slot
+      freeSlot(b.userData.z, b.userData.slot);
+      makeBall(EL_BY_Z.get(b.userData.z), takeSlot(b.userData.z));
+    }
+    updateCounter();
+  });
+  magazin.count--;
+  if (magazin.count <= 0) leereMagazin();
+  else aktualisiereMagazinUI();
+}
+
+// Falsche Zuordnung: das Atom fliegt an den fremden Ring, blitzt rot auf
+// und wird anschließend wieder entfernt (das Magazin bleibt geladen)
+function falscheZuordnung(node) {
+  if (node.filledBy || node.reserved) return;
+  node.reserved = true;
+  let b = balls.find((x) => !x.userData.socket && !x.userData.inFlight && x.userData.z === magazin.z);
+  let neu = false;
+  if (!b) {
+    b = makeBall(EL_BY_Z.get(magazin.z), 0);
+    neu = true;
+  }
+  b.userData.inFlight = true;
+  molecule.group.attach(b);
+  tweenPos(b, node.localPos, 0.35, () => {
+    // inFlight bleibt bis zur vollständigen Entfernung gesetzt: Während
+    // Aufblitzen und Rückflug ist die Kugel "besetzt" und darf nicht noch
+    // einmal von einer weiteren (falschen) Zuordnung mitgenommen werden –
+    // sonst würde sie mitten im Flug zurück in den Kasten gezerrt.
+    flashKugel(b, () => {
+      if (!balls.includes(b)) return; // Kugel schon entfernt (z. B. Molekülwechsel)
+      node.reserved = false;
+      kasten.attach(b); // zurück in Kasten-Koordinaten, Heim-Tween zielt auf home
+      tweenPos(b, b.userData.home, 0.5, () => {
+        removeBall(b);
+        if (!neu) {
+          // Fach wieder vollständig auffüllen
+          freeSlot(b.userData.z, b.userData.slot);
+          makeBall(EL_BY_Z.get(b.userData.z), takeSlot(b.userData.z));
+        }
+      });
+    });
+  });
+}
+
+// Rotes Aufblitzen der Kugel (Material ist pro Kugel, hier ungefährlich)
+function flashKugel(b, done) {
+  const mat = b.material;
+  mat.emissive.set(0xff2222);
+  let n = 0;
+  const blink = () => {
+    mat.emissiveIntensity = n % 2 === 0 ? 1.8 : 0;
+    n++;
+    if (n < 6) setTimeout(blink, 110);
+    else {
+      mat.emissive.set(0x000000);
+      mat.emissiveIntensity = 0;
+      done();
+    }
+  };
+  blink();
+}
+
+renderer.domElement.addEventListener('pointermove', (e) => {
+  setPointer(e);
+  touchMove(e); // Zwei-Finger-Geste erkennen → laufenden Klick verwerfen
+  if (magazin) {
+    cursorBadgeEl.style.left = `${e.clientX}px`;
+    cursorBadgeEl.style.top = `${e.clientY}px`;
+  }
+  const node = magazin ? findSocketAtPointer(magazin.symbol) : null;
+  if (node !== highlighted) setHighlight(node);
+  const b = node ? null : pickBall();
   if (b !== hovered) {
     if (hovered) hovered.scale.setScalar(1);
     hovered = b;
     if (hovered) hovered.scale.setScalar(1.1);
-    renderer.domElement.style.cursor = hovered ? 'grab' : 'default';
+  }
+  if (!document.body.classList.contains('magazinAktiv')) {
+    renderer.domElement.style.cursor = (node || hovered) ? 'pointer' : 'default';
   }
 });
 
 renderer.domElement.addEventListener('pointerdown', (e) => {
-  if (e.button !== 0 || !molecule) return;
-  setPointer(e);
-  const b = pickBall();
-  if (!b) return;
-  if (b.userData.socket) detach(b);
-  b.userData.dragging = true;
-  dragged = b;
-  // Schwierigkeit: alle freien Sockets des Elements leuchten beim Ziehen auf
-  molecule.setElementTargets(b.userData.symbol, true);
-  controls.enabled = false;
-  renderer.domElement.style.cursor = 'grabbing';
-  try { renderer.domElement.setPointerCapture(e.pointerId); } catch { /* synthetische Pointer */ }
+  if (e.button !== 0) return;
+  if (touchDown(e)) return; // Sperre nach Zwei-Finger-Geste aktiv → kein Klick
+  downAt = { x: e.clientX, y: e.clientY };
 });
 
 renderer.domElement.addEventListener('pointerup', (e) => {
-  if (!dragged) return;
-  const b = dragged;
-  dragged = null;
-  b.userData.dragging = false;
-  controls.enabled = true;
-  renderer.domElement.style.cursor = 'default';
+  touchUp(e); // Zwei-Finger-Geste beendet → kurze Klick-Sperre setzen
+  if (e.button !== 0 || !downAt || !molecule) { downAt = null; return; }
+  const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y);
+  downAt = null;
+  if (moved > 6) return; // Orbit-Rotation, kein Klick
   setPointer(e);
-  const cand = findCandidate(b);
-  setHighlight(null);
-  // Ziel-Glow beim Ziehen beenden (leere Sockets werden wieder silbergrau)
-  molecule.setElementTargets(b.userData.symbol, false);
-  if (cand) {
-    b.userData.fromMolecule = false;
-    molecule.group.attach(b);
-    tweenPos(b, cand.localPos, 0.35, () => {
-      cand.filledBy = b;
-      b.userData.socket = cand;
-      molecule.setFilled(cand, true);
-      // Fach wieder auffüllen: alten Platz freigeben, neue Kugel an freier Slot
-      freeSlot(b.userData.z, b.userData.slot);
-      makeBall(EL_BY_Z.get(b.userData.z), takeSlot(b.userData.z));
-      updateCounter();
-    });
-  } else {
-    // Rückkehr nach Hause; wenn die Kugel aus dem Molekül kam, verschwindet sie
-    // (ihr Fach wurde beim Verbauen bereits aufgefüllt)
-    const wasFrom = b.userData.fromMolecule;
-    tweenPos(b, b.userData.home, 0.55, () => { if (wasFrom) removeBall(b); });
+  // 1) Freien Socket anklicken -> Atom aus dem Magazin setzen;
+  //    fremdes Element: Aufblitzen + Entfernen (falsche Zuordnung erlaubt,
+  //    auch wenn das Magazin ×0 ist – die Auswahl muss jederzeit möglich sein)
+  const node = magazin ? findSocketAtPointer(null) : null;
+  if (node && magazin) {
+    if (node.element === magazin.symbol) {
+      if (magazin.count > 0) setzeAtom(node); // richtig: nur bei vorhandenem Bedarf
+    } else {
+      falscheZuordnung(node);
+    }
+    return;
   }
+  // 2) Kugel anklicken: angeheftet = lösen, im Fach = Magazin laden
+  const b = pickBall();
+  if (!b) return;
+  if (b.userData.socket) {
+    detach(b);
+    tweenPos(b, b.userData.home, 0.55, () => removeBall(b));
+    return;
+  }
+  ladeMagazin(b.userData.z, b.userData.symbol);
 });
 
 // ---- UI ----
@@ -561,9 +942,34 @@ function updateCounter() {
   counterEl.textContent = `${filled} / ${molecule.sockets.length}`;
 }
 
+// Minimieren-Schalter: Panel auf die Kopfzeile schrumpfen / wieder ausklappen
+const minBtn = document.getElementById('minBtn');
+minBtn.addEventListener('click', () => {
+  const minimiert = document.getElementById('ui').classList.toggle('minimiert');
+  minBtn.textContent = minimiert ? '+' : '–';
+  minBtn.title = minimiert ? 'Maximieren' : 'Minimieren';
+});
+
+// Missions-Box: beim allerersten Start zeigen, danach nur über den Link
+const missionBox = document.getElementById('mission');
+if (!localStorage.getItem('missionGesehen')) missionBox.hidden = false;
+document.getElementById('missionBtn').addEventListener('click', () => {
+  missionBox.hidden = true;
+  localStorage.setItem('missionGesehen', '1');
+});
+document.getElementById('missionLink').addEventListener('click', (e) => {
+  e.preventDefault();
+  missionBox.hidden = false;
+});
+
 document.getElementById('resetBtn').addEventListener('click', () => {
   if (!molecule) return;
+  leereMagazin();
+  stoppeMondFlug(); // ggf. Flug abbrechen: Molekül zurück an seinen Platz
+  erfolgGezeigt = false;
+  document.getElementById('erfolg').hidden = true;
   for (const node of molecule.sockets) {
+    node.reserved = false;
     const b = node.filledBy;
     if (!b) continue;
     detach(b);
@@ -578,20 +984,69 @@ function tick() {
   const dt = Math.min(clock.getDelta(), 0.1);
   const t = clock.elapsedTime;
 
-  // Hintergrund-Kugel dreht sich: volle Umdrehung in 12 Minuten
-  sky.rotation.y += SKY_SPIN * dt;
+  // Hintergrund-Kugel dreht sich: volle Umdrehung in 12 Minuten – um die
+  // 30°-gekippte Achse (SKY_ACHSE) statt um die Lotrechte
+  sky.rotateOnAxis(SKY_ACHSE, SKY_SPIN * dt);
+  // Mond rotiert langsam mit (eigene Achse, 10 Minuten pro Umdrehung)
+  mond.rotation.y += MOON_SPIN * dt;
 
-  // Molekül schwebt und rotiert
-  if (molecule) {
-    molecule.group.rotation.y += dt * 0.22;
-    molecule.group.position.y = MOLECULE_POS.y + Math.sin(t * 0.7) * 0.12;
+  // Mond-Überblendung weich zum Zielanteil nachziehen (ca. 5 s bis Vollständigkeit)
+  if (mondHaut && mondBlendIst !== mondBlendZiel) {
+    const schritt = (MOND_BLEND_MAX / 5) * dt;
+    mondBlendIst += THREE.MathUtils.clamp(mondBlendZiel - mondBlendIst, -schritt, schritt);
+    mondHaut.material.opacity = mondBlendIst;
   }
 
-  // Drag-Following (dragTarget ist Welt-Koordinate -> in Kasten-lokal umrechnen)
-  if (dragged) {
-    dragLocal.copy(dragTarget);
-    kasten.worldToLocal(dragLocal);
-    dragged.position.lerp(dragLocal, 1 - Math.pow(0.0001, dt));
+  // Molekül schwebt und rotiert – oder fliegt nach der Erfolgsmeldung zum Mond
+  if (molecule) {
+    molecule.group.rotation.y += dt * 0.22;
+    if (mondFlug && mondFlug.phase === 'flug') {
+      mondFlug.t += dt;
+      const k = ease(Math.min(1, mondFlug.t / mondFlug.dauer));
+      // Quadratische Bézier-Kurve: start → ctrl → ziel
+      const a = mondFlug.start.clone().lerp(mondFlug.ctrl, k);
+      const b = mondFlug.ctrl.clone().lerp(mondFlug.ziel, k);
+      molecule.group.position.copy(a.lerp(b, k));
+      molecule.group.scale.setScalar(
+        THREE.MathUtils.lerp(mondFlug.skala, mondFlug.zielSkala, k)); // auf Souvenir-Größe
+      if (mondFlug.t >= mondFlug.dauer) mondFlug = { phase: 'gedockt', rest: 2.5, skala: mondFlug.skala };
+    } else if (mondFlug && mondFlug.phase === 'warten') {
+      mondFlug.rest -= dt;
+      if (mondFlug.rest <= 0) starteMondFlug();
+      else molecule.group.position.y = MOLECULE_POS.y + Math.sin(t * 0.7) * 0.12;
+    } else if (mondFlug && mondFlug.phase === 'gedockt') {
+      // kurze Pause vor dem Mond, dann Auflösung starten
+      mondFlug.rest -= dt;
+      if (mondFlug.rest <= 0) starteAufloesung();
+    } else if (mondFlug && mondFlug.phase === 'flux') {
+      mondFlug.t += dt;
+      const k = Math.min(1, mondFlug.t / mondFlug.dauer);
+      wendeAufloesungAn(k);
+      if (k >= 1) beendeAufloesung();
+    } else if (!mondFlug) {
+      molecule.group.position.y = MOLECULE_POS.y + Math.sin(t * 0.7) * 0.12;
+    }
+    // 'fort': unsichtbar am Mond – RESET oder Molekülwechsel stellt wieder her
+  }
+
+  // Erfolgsmeldung, sobald alle Sockets gefüllt sind
+  if (molecule && molecule.sockets.length > 0 && molecule.sockets.every((n) => n.filledBy)) {
+    if (!erfolgGezeigt) {
+      erfolgGezeigt = true;
+      document.getElementById('erfolg').hidden = false;
+      mondFlug = { phase: 'warten', rest: 1.6 }; // nach kurzer Pause: Flug zum Mond
+      // Jede Molekülart nur einmal zählen: Mond-Überblendung wächst
+      if (!geloesteMolekuele.has(molekId)) {
+        geloesteMolekuele.add(molekId);
+        sichereMondHaut();
+        aktualisiereMondBlend();
+      }
+    }
+  } else if (erfolgGezeigt) {
+    // Ein Atom wurde wieder gelöst: Flug abbrechen und alles zurücksetzen
+    erfolgGezeigt = false;
+    document.getElementById('erfolg').hidden = true;
+    if (mondFlug) stoppeMondFlug();
   }
 
   // Tweens
@@ -614,7 +1069,6 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
   composer.setSize(window.innerWidth, window.innerHeight);
   if (!benutzerInteragiert) passeKameraEin(); // Ausgangszoom bleibt bildfüllend
-  verankereUI();
 });
 
 // ---- Aufbau: Moleküldaten laden, erst dann wird das Gerüst gebaut ----
@@ -631,9 +1085,9 @@ window.addEventListener('resize', () => {
 
 // Debug-/Test-Handle (für automatisierte Checks)
 window.__mk = {
-  scene, camera, renderer, balls, controls,
+  scene, camera, renderer, balls, controls, sky, SKY_ACHSE,
   get molecule() { return molecule; },
-  get dragged() { return dragged; },
+  get magazin() { return magazin; },
   screenPos(obj) {
     const v = new THREE.Vector3();
     obj.getWorldPosition(v);

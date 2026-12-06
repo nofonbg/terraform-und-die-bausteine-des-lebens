@@ -8,12 +8,13 @@
   html, body { margin: 0; height: 100%; overflow: hidden; background: #04070c; }
   #app { position: fixed; inset: 0; }
 
-  /* ---- Info-Panel: mittig in der dreizeiligen Vertiefung des Setzkastens verankert (Position per JS) ---- */
+  /* ---- Info-Panel: 50 px vom oberen und rechten Bildrand, größer & responsiv ---- */
   #ui {
-    position: fixed; left: 0; top: 0; z-index: 10;
-    transform: translate(-50%, -50%);
-    width: 330px;
-    padding: 15px 18px 14px;
+    position: fixed; top: 50px; right: 50px; z-index: 10;
+    box-sizing: border-box;
+    width: min(430px, calc(100vw - 100px));
+    max-height: calc(100vh - 100px); overflow-y: auto;
+    padding: 22px 26px 20px;
     color: #cfe8f5; font-family: system-ui, sans-serif;
     /* Glass-Card mit Farbverlauf-Rahmen (cyan → magenta) */
     background:
@@ -29,32 +30,75 @@
     50%      { box-shadow: 0 0 32px rgba(47, 214, 255, 0.38), 0 0 75px rgba(212, 72, 155, 0.20); }
   }
 
-  .ui-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .ui-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
   #ui h1 {
-    margin: 0; font-size: 16px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+    margin: 0; font-size: 21px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
     background: linear-gradient(90deg, #7fd8ff, #d4489b);
     -webkit-background-clip: text; background-clip: text; color: transparent;
   }
   .ui-badge {
-    font-size: 9.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
     color: #06121a; background: linear-gradient(90deg, #2fd6ff, #7fd8ff);
-    border-radius: 999px; padding: 3px 9px; white-space: nowrap;
+    border-radius: 999px; padding: 4px 11px; white-space: nowrap;
   }
-  .ui-hint { margin: 8px 0 12px; font-size: 12px; line-height: 1.5; color: #9fc3d8; }
+  /* Badges stapeln sich: „Mission" in derselben blauen Blase unter „Periodensystem" */
+  .ui-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+  .mission-bubble {
+    cursor: pointer; text-decoration: none;
+    transition: box-shadow 0.15s, transform 0.12s;
+  }
+  .mission-bubble:hover { box-shadow: 0 0 14px rgba(47, 214, 255, 0.75); transform: translateY(-1px); }
+  /* Minimieren-Schalter: blendet alles außer der Kopfzeile aus */
+  #minBtn {
+    flex: none; width: 26px; height: 26px; border-radius: 8px;
+    font: 800 16px/1 system-ui, sans-serif; color: #7fd8ff;
+    background: rgba(47, 214, 255, 0.10);
+    border: 1px solid rgba(47, 214, 255, 0.55); cursor: pointer;
+    transition: background 0.15s, box-shadow 0.15s;
+  }
+  #minBtn:hover { background: rgba(47, 214, 255, 0.22); box-shadow: 0 0 10px rgba(47, 214, 255, 0.4); }
+  #ui.minimiert > :not(.ui-head) { display: none; }
+  #ui.minimiert .ui-head { margin-bottom: 0; }
+  .ui-hint { margin: 11px 0 12px; font-size: 14.5px; line-height: 1.55; color: #9fc3d8; }
   .ui-hint b { color: #eaf7ff; }
 
+  /* ---- Steuerung: 3 Spalten (Maus-Symbol | Text zentriert | Touch-Symbol), 3 Reihen ---- */
+  .ui-mouse {
+    display: grid; grid-template-columns: auto 1fr auto;
+    gap: 9px 12px; align-items: center;
+    margin: 0 0 16px;
+  }
+  .ui-mouse img {
+    height: 24px; width: auto; justify-self: center;
+    /* dunkelblaue Icons in Panel-Cyan umfärben */
+    filter: brightness(0) saturate(100%) invert(85%) sepia(60%) saturate(2000%)
+            hue-rotate(160deg) brightness(95%) contrast(90%);
+  }
+  /* Touch-Symbole (inline-SVG, Font Awesome Free 6.7.2 – CC BY 4.0, https://fontawesome.com):
+     rotate / up-down-left-right / up-right-and-down-left-from-center */
+  .ui-mouse .touch {
+    height: 24px; width: 24px; justify-self: center; color: #7fd8ff;
+    fill: currentColor;
+    filter: drop-shadow(0 0 5px rgba(47, 214, 255, 0.45));
+  }
+  .ui-mouse span {
+    font-size: 13.5px; letter-spacing: 0.02em; color: #9fc3d8;
+    justify-self: center; text-align: center;
+  }
+  .ui-mouse b { color: #eaf7ff; }
+
   /* ---- Auswahl-Dropdowns nebeneinander ---- */
-  .ui-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ui-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .ui-grid label {
-    display: block; font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+    display: block; font-size: 12px; font-weight: 700; letter-spacing: 0.1em;
     text-transform: uppercase; color: #7fd8ff;
   }
   #ui select {
-    width: 100%; margin-top: 5px;
-    font: 600 12.5px system-ui, sans-serif; letter-spacing: 0.03em;
+    width: 100%; margin-top: 6px;
+    font: 600 15px system-ui, sans-serif; letter-spacing: 0.03em;
     color: #eaf7ff; background: rgba(47, 214, 255, 0.10);
-    border: 1px solid rgba(47, 214, 255, 0.55); border-radius: 8px;
-    padding: 7px 26px 7px 9px; cursor: pointer;
+    border: 1px solid rgba(47, 214, 255, 0.55); border-radius: 9px;
+    padding: 9px 28px 9px 11px; cursor: pointer;
     appearance: none;
     background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%237fd8ff' stroke-width='1.6'/%3E%3C/svg%3E");
     background-repeat: no-repeat; background-position: right 9px center;
@@ -66,24 +110,136 @@
   #ui select option { background: #0a1018; color: #cfe8f5; }
 
   /* ---- Status + Aktionen ---- */
-  .ui-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 13px; }
-  .ui-status { font-size: 11px; letter-spacing: 0.05em; color: #9fc3d8; display: flex; align-items: center; gap: 8px; }
+  .ui-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+  .ui-status { font-size: 13px; letter-spacing: 0.05em; color: #9fc3d8; display: flex; align-items: center; gap: 10px; }
   #counter {
-    font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 800;
+    font-variant-numeric: tabular-nums; font-size: 16px; font-weight: 800;
     color: #ffb45e; background: rgba(255, 140, 26, 0.12);
-    border: 1px solid rgba(255, 140, 26, 0.6); border-radius: 8px;
-    padding: 4px 10px;
+    border: 1px solid rgba(255, 140, 26, 0.6); border-radius: 9px;
+    padding: 5px 12px;
     text-shadow: 0 0 8px rgba(255, 140, 26, 0.55);
   }
   #resetBtn {
-    font: 700 12px system-ui, sans-serif; letter-spacing: 0.05em;
+    font: 700 14px system-ui, sans-serif; letter-spacing: 0.05em;
     color: #06121a; background: linear-gradient(135deg, #2fd6ff, #7fd8ff);
-    border: none; border-radius: 8px; padding: 8px 14px; cursor: pointer;
+    border: none; border-radius: 9px; padding: 10px 16px; cursor: pointer;
     box-shadow: 0 0 12px rgba(47, 214, 255, 0.4);
     transition: transform 0.12s, box-shadow 0.15s;
   }
   #resetBtn:hover { transform: translateY(-1px); box-shadow: 0 0 20px rgba(47, 214, 255, 0.7); }
   #resetBtn:active { transform: translateY(0); }
+
+  /* ---- Magazin-Chip links oben + Element-Badge am Cursor ---- */
+  #magazin {
+    position: fixed; left: 14px; top: 14px; z-index: 10;
+    display: flex; align-items: center; gap: 10px;
+    padding: 7px 14px 7px 7px;
+    color: #cfe8f5; font-family: system-ui, sans-serif;
+    background:
+      linear-gradient(rgba(6, 10, 16, 0.84), rgba(6, 10, 16, 0.84)) padding-box,
+      linear-gradient(135deg, #2fd6ff, #d4489b) border-box;
+    border: 1.5px solid transparent; border-radius: 14px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 0 18px rgba(47, 214, 255, 0.25);
+  }
+  #magazin[hidden] { display: none; }
+  .mag-disc {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: grid; place-items: center; flex: none;
+    font: 800 14px system-ui, sans-serif; color: #06121a;
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.35);
+  }
+  #magText { font-size: 12px; letter-spacing: 0.04em; }
+  #magText b { color: #ffb45e; font-size: 13px; }
+  #cursorBadge {
+    position: fixed; z-index: 20; pointer-events: none;
+    transform: translate(14px, -36px);
+    width: 28px; height: 28px; border-radius: 50%;
+    display: grid; place-items: center;
+    font: 800 12px system-ui, sans-serif; color: #06121a;
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    box-shadow: 0 0 12px rgba(255, 255, 255, 0.5);
+  }
+  #cursorBadge[hidden] { display: none; }
+  /* Magazin aktiv: nativer Cursor weicht dem Badge */
+  body.magazinAktiv #app canvas { cursor: none !important; }
+
+  /* ---- Erfolgsmeldung: vor der gesamten Szene, mittig ---- */
+  #erfolg {
+    position: fixed; inset: 0; z-index: 40;
+    display: grid; place-items: center; pointer-events: none;
+  }
+  #erfolg[hidden] { display: none; }
+  .erfolg-card {
+    text-align: center; padding: 26px 46px;
+    color: #d9f6ff; font-family: system-ui, sans-serif;
+    background:
+      linear-gradient(rgba(6, 10, 16, 0.82), rgba(6, 10, 16, 0.82)) padding-box,
+      linear-gradient(135deg, #2fd6ff, #d4489b) border-box;
+    border: 2px solid transparent; border-radius: 20px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 0 40px rgba(47, 214, 255, 0.45), 0 0 90px rgba(212, 72, 155, 0.3);
+    animation: erfolgPop 0.7s cubic-bezier(0.2, 1.6, 0.35, 1) both,
+               erfolgPulse 2.6s ease-in-out 0.7s infinite;
+  }
+  .erfolg-emoji { font-size: 44px; margin-bottom: 6px; }
+  .erfolg-card h2 {
+    margin: 0 0 4px; font-size: 26px; letter-spacing: 0.06em;
+    background: linear-gradient(90deg, #7ff3ff, #ff9ae2);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    text-shadow: 0 0 24px rgba(47, 214, 255, 0.35);
+  }
+  .erfolg-card p { margin: 0; font-size: 14px; color: #9fc3d8; letter-spacing: 0.05em; }
+  @keyframes erfolgPop {
+    from { transform: scale(0.7); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  @keyframes erfolgPulse {
+    0%, 100% { box-shadow: 0 0 40px rgba(47, 214, 255, 0.45), 0 0 90px rgba(212, 72, 155, 0.3); }
+    50% { box-shadow: 0 0 55px rgba(47, 214, 255, 0.7), 0 0 120px rgba(212, 72, 155, 0.5); }
+  }
+
+  /* ---- Missions-Box: beim ersten Start groß vor der Szene ---- */
+  #mission {
+    position: fixed; inset: 0; z-index: 50;
+    display: grid; place-items: center;
+    background: rgba(2, 4, 8, 0.55);
+    backdrop-filter: blur(3px);
+  }
+  #mission[hidden] { display: none; }
+  .mission-card {
+    box-sizing: border-box;
+    width: min(680px, calc(100vw - 80px));
+    max-height: calc(100vh - 100px); overflow-y: auto;
+    padding: 36px 46px 30px;
+    color: #cfe8f5; font-family: system-ui, sans-serif;
+    background:
+      linear-gradient(rgba(6, 10, 16, 0.88), rgba(6, 10, 16, 0.88)) padding-box,
+      linear-gradient(135deg, #2fd6ff, #d4489b) border-box;
+    border: 2px solid transparent; border-radius: 20px;
+    backdrop-filter: blur(10px);
+    animation: uiGlow 4.5s ease-in-out infinite;
+  }
+  .mission-card h2 {
+    margin: 0 0 18px; font-size: 30px; font-weight: 800; letter-spacing: 0.05em;
+    background: linear-gradient(90deg, #7fd8ff, #d4489b);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .mission-card p {
+    margin: 0 0 16px; font-size: 19px; line-height: 1.65; color: #d7ecf7;
+  }
+  #missionBtn {
+    display: block; margin: 26px auto 4px;
+    font: 800 17px system-ui, sans-serif; letter-spacing: 0.05em;
+    color: #06121a; background: linear-gradient(135deg, #2fd6ff, #7fd8ff);
+    border: none; border-radius: 12px; padding: 13px 30px; cursor: pointer;
+    box-shadow: 0 0 16px rgba(47, 214, 255, 0.5);
+    transition: transform 0.12s, box-shadow 0.15s;
+  }
+  #missionBtn:hover { transform: translateY(-1px); box-shadow: 0 0 26px rgba(47, 214, 255, 0.8); }
+  #missionBtn:active { transform: translateY(0); }
+  .label-rechts { text-align: right; }
 </style>
 </head>
 <body>
@@ -91,23 +247,74 @@
 <div id="ui">
   <div class="ui-head">
     <h1>Molekül-Baukasten</h1>
-    <span class="ui-badge">Periodensystem</span>
+    <span class="ui-badges">
+      <span class="ui-badge">Periodensystem</span>
+      <a href="#" id="missionLink" class="ui-badge mission-bubble" title="Missionsbriefing zeigen">Mission</a>
+    </span>
+    <button id="minBtn" title="Minimieren" aria-label="Panel minimieren">–</button>
   </div>
   <p class="ui-hint">
-    Kugeln aus den Fächern <b>ziehen</b> und auf den orange aufleuchtenden Sockets
-    <b>loslassen</b>. Mit der Maus drehen &amp; zoomen.
+    Ein Fach <b>anklicken</b> lädt das Magazin mit dem Element – dann auf die
+    Platzhalter <b>klicken</b>, um Atome zu setzen.
+    Bei falscher Zielwahl blitzt das Atom kurz auf und wandert zurück in den Kasten.
   </p>
+  <div class="ui-mouse">
+    <img src="assets/links.png" alt="Linke Maustaste">
+    <span>Links ziehen = <b>drehen</b></span>
+    <svg class="touch" viewBox="0 0 512 512" title="Ein Finger: drehen" role="img" aria-label="Ein Finger: drehen">
+      <path d="M142.9 142.9c-17.5 17.5-30.1 38-37.8 59.8c-5.9 16.7-24.2 25.4-40.8 19.5s-25.4-24.2-19.5-40.8C55.6 150.7 73.2 122 97.6 97.6c87.2-87.2 228.3-87.5 315.8-1L455 55c6.9-6.9 17.2-8.9 26.2-5.2s14.8 12.5 14.8 22.2l0 128c0 13.3-10.7 24-24 24l-8.4 0c0 0 0 0 0 0L344 224c-9.7 0-18.5-5.8-22.2-14.8s-1.7-19.3 5.2-26.2l41.1-41.1c-62.6-61.5-163.1-61.2-225.3 1zM16 312c0-13.3 10.7-24 24-24l7.6 0 .7 0L168 288c9.7 0 18.5 5.8 22.2 14.8s1.7 19.3-5.2 26.2l-41.1 41.1c62.6 61.5 163.1 61.2 225.3-1c17.5-17.5 30.1-38 37.8-59.8c5.9-16.7 24.2-25.4 40.8-19.5s25.4 24.2 19.5 40.8c-10.8 30.6-28.4 59.3-52.9 83.8c-87.2 87.2-228.3 87.5-315.8 1L57 457c-6.9 6.9-17.2 8.9-26.2 5.2S16 449.7 16 440l0-119.6 0-.7 0-7.6z"/>
+    </svg>
+    <img src="assets/rechts.png" alt="Rechte oder mittlere Maustaste">
+    <span>Rechts oder Mitte ziehen = <b>verschieben</b></span>
+    <svg class="touch" viewBox="0 0 512 512" title="Zwei Finger: verschieben" role="img" aria-label="Zwei Finger: verschieben">
+      <path d="M278.6 9.4c-12.5-12.5-32.8-12.5-45.3 0l-64 64c-9.2 9.2-11.9 22.9-6.9 34.9s16.6 19.8 29.6 19.8l32 0 0 96-96 0 0-32c0-12.9-7.8-24.6-19.8-29.6s-25.7-2.2-34.9 6.9l-64 64c-12.5 12.5-12.5 32.8 0 45.3l64 64c9.2 9.2 22.9 11.9 34.9 6.9s19.8-16.6 19.8-29.6l0-32 96 0 0 96-32 0c-12.9 0-24.6 7.8-29.6 19.8s-2.2 25.7 6.9 34.9l64 64c12.5 12.5 32.8 12.5 45.3 0l64-64c9.2-9.2 11.9-22.9 6.9-34.9s-16.6-19.8-29.6-19.8l-32 0 0-96 96 0 0 32c0 12.9 7.8 24.6 19.8 29.6s25.7 2.2 34.9-6.9l64-64c12.5-12.5 12.5-32.8 0-45.3l-64-64c-9.2-9.2-22.9-11.9-34.9-6.9s-19.8 16.6-19.8 29.6l0 32-96 0 0-96 32 0c12.9 0 24.6-7.8 29.6-19.8s2.2-25.7-6.9-34.9l-64-64z"/>
+    </svg>
+    <img src="assets/rad.png" alt="Mausrad">
+    <span>Mausrad = <b>zoomen</b></span>
+    <svg class="touch" viewBox="0 0 512 512" title="Kneifen: zoomen" role="img" aria-label="Kneifen: zoomen">
+      <path d="M344 0L488 0c13.3 0 24 10.7 24 24l0 144c0 9.7-5.8 18.5-14.8 22.2s-19.3 1.7-26.2-5.2l-39-39-87 87c-9.4 9.4-24.6 9.4-33.9 0l-32-32c-9.4-9.4-9.4-24.6 0-33.9l87-87L327 41c-6.9-6.9-8.9-17.2-5.2-26.2S334.3 0 344 0zM168 512L24 512c-13.3 0-24-10.7-24-24L0 344c0-9.7 5.8-18.5 14.8-22.2s19.3-1.7 26.2 5.2l39 39 87-87c9.4-9.4 24.6-9.4 33.9 0l32 32c9.4 9.4 9.4 24.6 0 33.9l-87 87 39 39c6.9 6.9 8.9 17.2 5.2 26.2s-12.5 14.8-22.2 14.8z"/>
+    </svg>
+  </div>
   <div class="ui-grid">
     <label>Molekül
       <select id="molekSel"></select>
     </label>
-    <label>Gerüst
+    <label class="label-rechts">Gerüst
       <select id="formSel"></select>
     </label>
   </div>
   <div class="ui-foot">
     <span class="ui-status">Im Gerüst <span id="counter">0 / 24</span></span>
     <button id="resetBtn">↺ Zurücksetzen</button>
+  </div>
+</div>
+<div id="magazin" hidden>
+  <span id="magSym" class="mag-disc">H</span>
+  <span id="magText">Wasserstoff <b>×12</b></span>
+</div>
+<div id="cursorBadge" class="mag-disc" hidden>H</div>
+<div id="erfolg" hidden>
+  <div class="erfolg-card">
+    <div class="erfolg-emoji">🎉</div>
+    <h2>Molekül vollständig!</h2>
+    <p>Alle Atome sind an ihrem Platz – stark!</p>
+  </div>
+</div>
+<div id="mission" hidden>
+  <div class="mission-card">
+    <h2>Hallo Terraformer,</h2>
+    <p>
+      wir haben dich losgeschickt, Planeten und Monde für die Menschheit
+      bewohnbar zu machen. Dazu hast du einen Molekülbaukasten, mit dem du
+      nicht einfach nur lebenswichtige Moleküle zusammenbaust. Sie werden
+      jeweils nach Fertigstellung in riesigen Mengen auf den Himmelskörper
+      geschickt, damit er urbar wird.
+    </p>
+    <p>
+      Viel Erfolg bei deiner Mission − und keine Angst: Wir sind hier nicht im
+      Chemieunterricht, wo es gerne mal kracht und stinkt 💥.
+    </p>
+    <button id="missionBtn">Mission angenommen</button>
   </div>
 </div>
 <script src="dist/bundle.js"></script>

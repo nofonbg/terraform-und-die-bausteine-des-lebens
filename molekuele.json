@@ -739,6 +739,387 @@
           ]
         }
       }
+    },
+    "sauerstoff": {
+      "name": "Sauerstoff",
+      "formel": "O2",
+      "skala": 2.8,
+      "varianten": {
+        "doppelbindung": {
+          "name": "O=O",
+          "atome": [
+            {
+              "id": "O1",
+              "element": "O",
+              "pos": [
+                -0.605,
+                0,
+                0
+              ]
+            },
+            {
+              "id": "O2",
+              "element": "O",
+              "pos": [
+                0.605,
+                0,
+                0
+              ]
+            }
+          ],
+          "bindungen": [
+            {
+              "a": "O1",
+              "b": "O2",
+              "ordnung": 2
+            }
+          ]
+        }
+      }
+    },
+    "kohlendioxid": {
+      "name": "Kohlendioxid",
+      "formel": "CO2",
+      "skala": 2.4,
+      "varianten": {
+        "linear": {
+          "name": "O=C=O",
+          "atome": [
+            {
+              "id": "O1",
+              "element": "O",
+              "pos": [
+                -1.16,
+                0,
+                0
+              ]
+            },
+            {
+              "id": "C1",
+              "element": "C",
+              "pos": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": "O2",
+              "element": "O",
+              "pos": [
+                1.16,
+                0,
+                0
+              ]
+            }
+          ],
+          "bindungen": [
+            {
+              "a": "C1",
+              "b": "O1",
+              "ordnung": 2
+            },
+            {
+              "a": "C1",
+              "b": "O2",
+              "ordnung": 2
+            }
+          ]
+        }
+      }
+    },
+    "methan": {
+      "name": "Methan",
+      "formel": "CH4",
+      "skala": 2.4,
+      "varianten": {
+        "tetraeder": {
+          "name": "Tetraedrisch",
+          "atome": [
+            {
+              "id": "C1",
+              "element": "C",
+              "pos": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": "H1",
+              "element": "H",
+              "pos": [
+                0.629,
+                0.629,
+                0.629
+              ]
+            },
+            {
+              "id": "H2",
+              "element": "H",
+              "pos": [
+                0.629,
+                -0.629,
+                -0.629
+              ]
+            },
+            {
+              "id": "H3",
+              "element": "H",
+              "pos": [
+                -0.629,
+                0.629,
+                -0.629
+              ]
+            },
+            {
+              "id": "H4",
+              "element": "H",
+              "pos": [
+                -0.629,
+                -0.629,
+                0.629
+              ]
+            }
+          ],
+          "bindungen": [
+            {
+              "a": "C1",
+              "b": "H1",
+              "ordnung": 1
+            },
+            {
+              "a": "C1",
+              "b": "H2",
+              "ordnung": 1
+            },
+            {
+              "a": "C1",
+              "b": "H3",
+              "ordnung": 1
+            },
+            {
+              "a": "C1",
+              "b": "H4",
+              "ordnung": 1
+            }
+          ]
+        }
+      }
+    },
+    "ammoniak": {
+      "name": "Ammoniak",
+      "formel": "NH3",
+      "skala": 2.4,
+      "varianten": {
+        "pyramide": {
+          "name": "Trigonal-pyramidal",
+          "atome": [
+            {
+              "id": "N1",
+              "element": "N",
+              "pos": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": "H1",
+              "element": "H",
+              "pos": [
+                0.939,
+                -0.377,
+                0
+              ]
+            },
+            {
+              "id": "H2",
+              "element": "H",
+              "pos": [
+                -0.47,
+                -0.377,
+                0.813
+              ]
+            },
+            {
+              "id": "H3",
+              "element": "H",
+              "pos": [
+                -0.47,
+                -0.377,
+                -0.813
+              ]
+            }
+          ],
+          "bindungen": [
+            {
+              "a": "N1",
+              "b": "H1",
+              "ordnung": 1
+            },
+            {
+              "a": "N1",
+              "b": "H2",
+              "ordnung": 1
+            },
+            {
+              "a": "N1",
+              "b": "H3",
+              "ordnung": 1
+            }
+          ]
+        }
+      }
+    },
+    "glycin": {
+      "name": "Glycin",
+      "formel": "C2H5NO2",
+      "skala": 1.5,
+      "varianten": {
+        "struktur": {
+          "name": "NH2–CH2–COOH",
+          "atome": [
+            {
+              "id": "C1",
+              "element": "C",
+              "pos": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": "N1",
+              "element": "N",
+              "pos": [
+                -1.4,
+                0.5,
+                0
+              ]
+            },
+            {
+              "id": "C2",
+              "element": "C",
+              "pos": [
+                1.5,
+                0,
+                0
+              ]
+            },
+            {
+              "id": "O1",
+              "element": "O",
+              "pos": [
+                1.5,
+                1.23,
+                0
+              ]
+            },
+            {
+              "id": "O2",
+              "element": "O",
+              "pos": [
+                2.7,
+                -0.65,
+                0.1
+              ]
+            },
+            {
+              "id": "H1",
+              "element": "H",
+              "pos": [
+                -1.9,
+                1.4,
+                0.05
+              ]
+            },
+            {
+              "id": "H2",
+              "element": "H",
+              "pos": [
+                -2.35,
+                0.2,
+                -0.35
+              ]
+            },
+            {
+              "id": "H3",
+              "element": "H",
+              "pos": [
+                0.2,
+                -0.7,
+                0.8
+              ]
+            },
+            {
+              "id": "H4",
+              "element": "H",
+              "pos": [
+                -0.55,
+                0.35,
+                -0.85
+              ]
+            },
+            {
+              "id": "H5",
+              "element": "H",
+              "pos": [
+                3.55,
+                -0.2,
+                0.1
+              ]
+            }
+          ],
+          "bindungen": [
+            {
+              "a": "N1",
+              "b": "C1",
+              "ordnung": 1
+            },
+            {
+              "a": "C1",
+              "b": "C2",
+              "ordnung": 1
+            },
+            {
+              "a": "C2",
+              "b": "O1",
+              "ordnung": 2
+            },
+            {
+              "a": "C2",
+              "b": "O2",
+              "ordnung": 1
+            },
+            {
+              "a": "O2",
+              "b": "H5",
+              "ordnung": 1
+            },
+            {
+              "a": "N1",
+              "b": "H1",
+              "ordnung": 1
+            },
+            {
+              "a": "N1",
+              "b": "H2",
+              "ordnung": 1
+            },
+            {
+              "a": "C1",
+              "b": "H3",
+              "ordnung": 1
+            },
+            {
+              "a": "C1",
+              "b": "H4",
+              "ordnung": 1
+            }
+          ]
+        }
+      }
     }
   }
 }
