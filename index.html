@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Molekül-Baukasten – Periodensystem-Setzkasten</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #04070c; }
+  #app { position: fixed; inset: 0; }
+
+  /* ---- Info-Panel: mittig in der dreizeiligen Vertiefung des Setzkastens verankert (Position per JS) ---- */
+  #ui {
+    position: fixed; left: 0; top: 0; z-index: 10;
+    transform: translate(-50%, -50%);
+    width: 330px;
+    padding: 15px 18px 14px;
+    color: #cfe8f5; font-family: system-ui, sans-serif;
+    /* Glass-Card mit Farbverlauf-Rahmen (cyan → magenta) */
+    background:
+      linear-gradient(rgba(6, 10, 16, 0.84), rgba(6, 10, 16, 0.84)) padding-box,
+      linear-gradient(135deg, #2fd6ff, #d4489b) border-box;
+    border: 1.5px solid transparent;
+    border-radius: 16px;
+    backdrop-filter: blur(10px);
+    animation: uiGlow 4.5s ease-in-out infinite;
+  }
+  @keyframes uiGlow {
+    0%, 100% { box-shadow: 0 0 22px rgba(47, 214, 255, 0.22), 0 0 55px rgba(212, 72, 155, 0.10); }
+    50%      { box-shadow: 0 0 32px rgba(47, 214, 255, 0.38), 0 0 75px rgba(212, 72, 155, 0.20); }
+  }
+
+  .ui-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  #ui h1 {
+    margin: 0; font-size: 16px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+    background: linear-gradient(90deg, #7fd8ff, #d4489b);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .ui-badge {
+    font-size: 9.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+    color: #06121a; background: linear-gradient(90deg, #2fd6ff, #7fd8ff);
+    border-radius: 999px; padding: 3px 9px; white-space: nowrap;
+  }
+  .ui-hint { margin: 8px 0 12px; font-size: 12px; line-height: 1.5; color: #9fc3d8; }
+  .ui-hint b { color: #eaf7ff; }
+
+  /* ---- Auswahl-Dropdowns nebeneinander ---- */
+  .ui-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ui-grid label {
+    display: block; font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+    text-transform: uppercase; color: #7fd8ff;
+  }
+  #ui select {
+    width: 100%; margin-top: 5px;
+    font: 600 12.5px system-ui, sans-serif; letter-spacing: 0.03em;
+    color: #eaf7ff; background: rgba(47, 214, 255, 0.10);
+    border: 1px solid rgba(47, 214, 255, 0.55); border-radius: 8px;
+    padding: 7px 26px 7px 9px; cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%237fd8ff' stroke-width='1.6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 9px center;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  #ui select:hover, #ui select:focus {
+    border-color: #7fd8ff; box-shadow: 0 0 12px rgba(47, 214, 255, 0.4); outline: none;
+  }
+  #ui select option { background: #0a1018; color: #cfe8f5; }
+
+  /* ---- Status + Aktionen ---- */
+  .ui-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 13px; }
+  .ui-status { font-size: 11px; letter-spacing: 0.05em; color: #9fc3d8; display: flex; align-items: center; gap: 8px; }
+  #counter {
+    font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 800;
+    color: #ffb45e; background: rgba(255, 140, 26, 0.12);
+    border: 1px solid rgba(255, 140, 26, 0.6); border-radius: 8px;
+    padding: 4px 10px;
+    text-shadow: 0 0 8px rgba(255, 140, 26, 0.55);
+  }
+  #resetBtn {
+    font: 700 12px system-ui, sans-serif; letter-spacing: 0.05em;
+    color: #06121a; background: linear-gradient(135deg, #2fd6ff, #7fd8ff);
+    border: none; border-radius: 8px; padding: 8px 14px; cursor: pointer;
+    box-shadow: 0 0 12px rgba(47, 214, 255, 0.4);
+    transition: transform 0.12s, box-shadow 0.15s;
+  }
+  #resetBtn:hover { transform: translateY(-1px); box-shadow: 0 0 20px rgba(47, 214, 255, 0.7); }
+  #resetBtn:active { transform: translateY(0); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="ui">
+  <div class="ui-head">
+    <h1>Molekül-Baukasten</h1>
+    <span class="ui-badge">Periodensystem</span>
+  </div>
+  <p class="ui-hint">
+    Kugeln aus den Fächern <b>ziehen</b> und auf den orange aufleuchtenden Sockets
+    <b>loslassen</b>. Mit der Maus drehen &amp; zoomen.
+  </p>
+  <div class="ui-grid">
+    <label>Molekül
+      <select id="molekSel"></select>
+    </label>
+    <label>Gerüst
+      <select id="formSel"></select>
+    </label>
+  </div>
+  <div class="ui-foot">
+    <span class="ui-status">Im Gerüst <span id="counter">0 / 24</span></span>
+    <button id="resetBtn">↺ Zurücksetzen</button>
+  </div>
+</div>
+<script src="dist/bundle.js"></script>
+</body>
+</html>

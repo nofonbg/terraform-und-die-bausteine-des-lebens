@@ -1,0 +1,9 @@
+# Abhängigkeiten – mit `npm install` neuholbar
+node_modules/
+
+# Systemdaten
+.DS_Store
+
+# Bild-/Quellmaterialien, die für den Betrieb der App nicht benötigt werden
+img_*.png
+shutterstock_*
