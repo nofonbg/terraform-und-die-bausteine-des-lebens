@@ -124,7 +124,11 @@ Futuristischer Periodensystem-Setzkasten in three.js:
   Das Info-Panel sitzt fest **50 px vom oberen und rechten Bildrand** und
   skaliert mit (`width: min(430px, calc(100vw − 100px))`, `box-sizing:
   border-box`) – reine CSS-Positionierung, damit es in jedem Browser/
-  Viewport identisch aussieht. Über dem
+  Viewport identisch aussieht. Es ist auch **höhen-responsive**: Padding,
+  Typo und Icon-Größen laufen über `clamp()` mit `vh`-Anteil und schrumpfen
+  stetig nach unten; unter 620 px Höhe greift eine Zusatzstufe (kompakteres
+  Padding, Texthinweis blendet aus), `max-height: calc(100vh − 100px)` mit
+  Scrollung hält die Box immer im Bild. Über dem
   Skelett wird die Leerfläche zur Hälfte genutzt (`Box3`-Messung beim Bauen/
   Resize), die andere Hälfte bleibt als Rand oben frei – Platz für noch
   größere Moleküle als Zucker.

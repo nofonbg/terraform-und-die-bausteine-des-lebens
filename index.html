@@ -36,6 +36,7 @@
         linear-gradient(135deg, #2fd6ff, #d4489b) border-box;
     }
   }
+
   @keyframes uiGlow {
     0%, 100% { box-shadow: 0 0 22px rgba(47, 214, 255, 0.22), 0 0 55px rgba(212, 72, 155, 0.10); }
     50%      { box-shadow: 0 0 32px rgba(47, 214, 255, 0.38), 0 0 75px rgba(212, 72, 155, 0.20); }
@@ -252,6 +253,49 @@
   #missionBtn:hover, #fertigBtn:hover { transform: translateY(-1px); box-shadow: 0 0 26px rgba(47, 214, 255, 0.8); }
   #missionBtn:active, #fertigBtn:active { transform: translateY(0); }
   .label-rechts { text-align: right; }
+
+  /* ---- Höhen-responsive (muss NACH den Basisregeln stehen: gleiche
+     Spezifität, späterer Block gewinnt) – die Box schrumpft mit
+     kleinerer Viewport-Höhe ----
+     Typo + Abstände laufen über clamp() mit vh-Anteil (sie skalieren also
+     stetig nach unten), eine Zusatzstufe verdichtet bei sehr niedrigen
+     Fenstern Padding und Blendenelemente zusätzlich. */
+  #ui {
+    --padY: clamp(12px, 2.6vh, 22px);
+    --padX: clamp(16px, 3vh, 26px);
+    padding: var(--padY) var(--padX) calc(var(--padY) - 2px);
+  }
+  #ui h1 { font-size: clamp(16px, 2.4vh, 21px); }
+  .ui-badge { font-size: clamp(9.5px, 1.3vh, 11px); padding: 3px 10px; }
+  .ui-hint {
+    margin: clamp(7px, 1.3vh, 11px) 0 clamp(8px, 1.4vh, 12px);
+    font-size: clamp(12px, 1.7vh, 14.5px); line-height: 1.5;
+  }
+  .ui-mouse { gap: clamp(5px, 1vh, 9px) 12px; margin-bottom: clamp(9px, 1.8vh, 16px); }
+  .ui-mouse img, .ui-mouse .touch { height: clamp(17px, 2.8vh, 24px); width: auto; }
+  .ui-mouse span { font-size: clamp(11.5px, 1.6vh, 13.5px); }
+  .ui-grid label { font-size: clamp(10.5px, 1.4vh, 12px); }
+  #ui select {
+    font-size: clamp(13px, 1.8vh, 15px);
+    padding: clamp(6px, 1.1vh, 9px) 26px clamp(6px, 1.1vh, 9px) 11px;
+  }
+  .ui-foot { margin-top: clamp(10px, 1.8vh, 16px); }
+  .ui-status { font-size: clamp(11.5px, 1.5vh, 13px); }
+  #counter { font-size: clamp(13px, 1.9vh, 16px); padding: clamp(3px, 0.6vh, 5px) 10px; }
+  #resetBtn {
+    font-size: clamp(12px, 1.6vh, 14px);
+    padding: clamp(7px, 1.2vh, 10px) 14px;
+  }
+  #minBtn { width: clamp(22px, 3vh, 26px); height: clamp(22px, 3vh, 26px); font-size: clamp(13px, 1.9vh, 16px); }
+
+  /* Sehr niedrige Fenster (z. B. landscape-Handy): Zusatz-Stufe, die die
+     Scroll-Grenze eng hält und den Steuerungsteil kompakter macht */
+  @media (max-height: 620px) {
+    #ui { --padY: 10px; --padX: 14px; }
+    .ui-hint { display: none; } /* Text-Hinweis weicht den Icons */
+    .ui-mouse { margin-bottom: 8px; }
+    .ui-foot { margin-top: 8px; }
+  }
 </style>
 </head>
 <body>
