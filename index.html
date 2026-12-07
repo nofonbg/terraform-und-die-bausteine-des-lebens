@@ -200,14 +200,15 @@
     50% { box-shadow: 0 0 55px rgba(47, 214, 255, 0.7), 0 0 120px rgba(212, 72, 155, 0.5); }
   }
 
-  /* ---- Missions-Box: beim ersten Start groß vor der Szene ---- */
-  #mission {
+  /* ---- Missions-Box: beim ersten Start groß vor der Szene ----
+     (Abschluss-Box #fertig teilt sich dasselbe Layout) */
+  #mission, #fertig {
     position: fixed; inset: 0; z-index: 50;
     display: grid; place-items: center;
     background: rgba(2, 4, 8, 0.55);
     backdrop-filter: blur(3px);
   }
-  #mission[hidden] { display: none; }
+  #mission[hidden], #fertig[hidden] { display: none; }
   .mission-card {
     box-sizing: border-box;
     width: min(680px, calc(100vw - 80px));
@@ -229,7 +230,7 @@
   .mission-card p {
     margin: 0 0 16px; font-size: 19px; line-height: 1.65; color: #d7ecf7;
   }
-  #missionBtn {
+  #missionBtn, #fertigBtn {
     display: block; margin: 26px auto 4px;
     font: 800 17px system-ui, sans-serif; letter-spacing: 0.05em;
     color: #06121a; background: linear-gradient(135deg, #2fd6ff, #7fd8ff);
@@ -237,8 +238,8 @@
     box-shadow: 0 0 16px rgba(47, 214, 255, 0.5);
     transition: transform 0.12s, box-shadow 0.15s;
   }
-  #missionBtn:hover { transform: translateY(-1px); box-shadow: 0 0 26px rgba(47, 214, 255, 0.8); }
-  #missionBtn:active { transform: translateY(0); }
+  #missionBtn:hover, #fertigBtn:hover { transform: translateY(-1px); box-shadow: 0 0 26px rgba(47, 214, 255, 0.8); }
+  #missionBtn:active, #fertigBtn:active { transform: translateY(0); }
   .label-rechts { text-align: right; }
 </style>
 </head>
@@ -305,7 +306,10 @@
     <h2>Hallo Terraformer,</h2>
     <p>
       wir haben dich losgeschickt, Planeten und Monde für die Menschheit
-      bewohnbar zu machen. Dazu hast du einen Molekülbaukasten, mit dem du
+      bewohnbar zu machen. Heute hast du einen vielversprechenden Mond
+      gefunden, Schwerkraft und Lichtverhältnisse passen weitgehend zur Erde.
+      Der rote Riese zieht in sicherer Entfernung seine Bahn. Für das
+      Terraforming hast du einen Molekülbaukasten, mit dem du
       nicht einfach nur lebenswichtige Moleküle zusammenbaust. Sie werden
       jeweils nach Fertigstellung in riesigen Mengen auf den Himmelskörper
       geschickt, damit er urbar wird.
@@ -315,6 +319,23 @@
       Chemieunterricht, wo es gerne mal kracht und stinkt 💥.
     </p>
     <button id="missionBtn">Mission angenommen</button>
+  </div>
+</div>
+<div id="fertig" hidden>
+  <div class="mission-card">
+    <h2>Hi Terraformer,</h2>
+    <p>
+      du hast alle lebenswichtigen Moleküle auf diesen Mond gebracht, er zeigt
+      bereits erste Hinweise auf lebenswichtige Elemente wie Luft und Wasser.
+      Den Rest der Aufgabe erledigt die Zeit.
+    </p>
+    <p>
+      Du kannst weiterziehen und neue Planeten oder Monde suchen.
+    </p>
+    <p>
+      Viel Glück!
+    </p>
+    <button id="fertigBtn">Weiterziehen</button>
   </div>
 </div>
 <script src="dist/bundle.js"></script>

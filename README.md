@@ -10,6 +10,12 @@ Futuristischer Periodensystem-Setzkasten in three.js:
   Die beiden **Platzhalter-Zellen** (57–71 La–Lu, 89–103 Ac–Lr) sind vollständig
   gebaute Fächer (Wände + Rückwand) mit hellgrauer Karte bündig an der Rückwand –
   von hinten gibt es keine Durchblick-Löcher.
+  Zwei **gerippte Schläuche** verbinden die Platzhalter-Karten mit den unteren
+  Reihen: jeder kommt von der Unterkante seiner Karte (Anschlussstutzen), führt
+  hinter den Kasten nach unten und dockt mit einem Metall-Flansch links an der
+  Zielimme an – 57–71 an der La–Lu-Reihe, 89–103 an der Ac–Lr-Reihe.
+  Die Schläuche tragen die CPK-Farbe ihres Zielatoms: hellblau (Lanthan)
+  bzw. blau (Actinium); Rippen leicht aufgehellt, Flansche/Stutzen aus Metall.
   Staubpartikel bleiben von der Kastenfläche fern, damit nichts „durch" die Fächer zu leuchten scheint.
 - **Molekül-Gerüste** – im Info-Panel wählbar, Daten kommen aus `molekuele.json`
   (wird beim Start bzw. Neustart geladen, bevor die Szene aufgebaut wird;
@@ -83,7 +89,7 @@ Futuristischer Periodensystem-Setzkasten in three.js:
   „Periodensystem", im gleichen blauen Stil – holt das Briefing jederzeit
   zurück.
 - **Mond-Überblendung**: Jede einmalig gelöste Molekülart mischt die neue
-  Mondtextur (`assets/mond-neu.jpg`, kopiert vom Desktop) weich auf die
+  Mondtextur (`assets/erde.jpg`) weich auf die
   Mondoberfläche. Der Anteil wird aus dem JSON berechnet:
   **70 % × (gelöste Arten ÷ alle Moleküle)**, maximal 70 % – wächst die
   Molekülanzahl, sinkt der Beitrag pro Lösung automatisch. Gezählt wird pro
@@ -97,6 +103,11 @@ Futuristischer Periodensystem-Setzkasten in three.js:
   Atome treiben in zufällige Richtungen auseinander und blenden aus, das
   Gerüst verschwindet restlos. **Reset** oder **Molekülwechsel** holt alles
   unverzüglich zurück (Position, Skala, Nebel, Sichtbarkeit).
+- **Abschluss-Box**: Sind **alle** im JSON definierten Molekülarten einmalig
+  gelöst, erscheint nach dem Mond-Flug das letzte Briefing im Stil der
+  Missions-Box („Hi Terraformer, … vielversprechende Ergebnisse … Weiterziehen")
+  mit dem Button **„Weiterziehen"**. Wie bei der Missions-Box wird sie nur
+  einmal gezeigt (`localStorage`-Flag `finaleGesehen`).
 - OrbitControls (Drehen/Zoomen), Bloom-Glow, Staubpartikel.
 - Setzkasten als skalierte Gruppe (`KASTEN_SCALE = 1.3`) – größere Zellen bei
   lesbaren Labels; das Molekülgerüst hängt deutlich weiter vorn
@@ -113,7 +124,7 @@ Futuristischer Periodensystem-Setzkasten in three.js:
   Skelett wird die Leerfläche zur Hälfte genutzt (`Box3`-Messung beim Bauen/
   Resize), die andere Hälfte bleibt als Rand oben frei – Platz für noch
   größere Moleküle als Zucker.
-- **Nebel-Hintergrund**: `assets/nebel.webp` (aus Space_Nebula_C.exr verkleinert,
+- **Nebel-Hintergrund**: `assets/nebel.jpg` (aus Space_Nebula_C.exr verkleinert,
   4096×2048, < 0.4 MB) als Equirect-Textur auf einer Kugel (von innen sichtbar),
   die sich mit **1 Umdrehung pro 12 Minuten** um eine **um 30° gegen die
   Lotrechte gekippte Drehachse** dreht (wie die Erdachse – der Himmel wandert

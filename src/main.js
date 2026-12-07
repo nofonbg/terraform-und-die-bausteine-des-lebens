@@ -11,7 +11,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { ELEMENTS, PLACEHOLDERS, OCCUPIED } from './elements.js';
+import { ELEMENTS, PLACEHOLDERS, OCCUPIED, CPK_COLORS } from './elements.js';
 import { buildMolecule } from './molecule.js';
 
 // ---- Layout-Konstanten ----
@@ -168,7 +168,7 @@ const kasten = new THREE.Group();
 kasten.scale.setScalar(KASTEN_SCALE);
 scene.add(kasten);
 
-// ---- Nebel-Hintergrund: Equirect-Textur (assets/nebel.webp) auf einer Kugel ----
+// ---- Nebel-Hintergrund: Equirect-Textur (assets/nebel.jpg) auf einer Kugel ----
 // Wie im Drohne-Projekt: Textur auf einer großen Kugel (von innen sichtbar),
 // die sich mit 1 Umdrehung pro 12 Minuten (= 0.5°/s) um die Kugelachse dreht.
 const SKY_SPIN = (Math.PI * 2) / (12 * 60); // rad pro Sekunde
@@ -176,7 +176,7 @@ const SKY_SPIN = (Math.PI * 2) / (12 * 60); // rad pro Sekunde
 // (wie die Erdachse) – die Nebelbänder wandern dann schräg über den Himmel.
 const SKY_TILT = THREE.MathUtils.degToRad(30);
 const SKY_ACHSE = new THREE.Vector3(Math.sin(SKY_TILT), Math.cos(SKY_TILT), 0);
-const skyTex = new THREE.TextureLoader().load('assets/nebel.webp');
+const skyTex = new THREE.TextureLoader().load('assets/nebel.jpg');
 skyTex.colorSpace = THREE.SRGBColorSpace;
 skyTex.wrapS = THREE.RepeatWrapping;
 skyTex.flipY = false; // um die waagerechte Achse spiegeln: Farbbänder oben
@@ -204,16 +204,17 @@ mond.position.set(-49.5, 47.5, -108);
 mond.rotation.z = 0.09; // leichte Achsenneigung
 scene.add(mond);
 
-// ---- Mond-Überblendung: jede gelöste Molekülart mischt assets/mond-neu.jpg ----
+// ---- Mond-Überblendung: jede gelöste Molekülart mischt assets/erde.jpg ----
 // Anteil = 70 % × (gelöste Molekülarten / alle Moleküle im JSON), maximal 70 %.
 // Wachsen die Moleküle im JSON, sinkt der Beitrag pro Lösung automatisch.
 const MOND_BLEND_MAX = 0.7;
-const mondHautTex = new THREE.TextureLoader().load('assets/mond-neu.jpg');
+const mondHautTex = new THREE.TextureLoader().load('assets/erde.jpg');
 mondHautTex.colorSpace = THREE.SRGBColorSpace;
 let mondHaut = null;          // zweite Kugel knapp über der Mondoberfläche
 let mondBlendIst = 0;         // aktuell sichtbarer Überblendungsanteil (0..0.7)
 let mondBlendZiel = 0;
 const geloesteMolekuele = new Set(); // Arten, die bereits vollständig gebaut wurden
+let finaleAusstehend = false;       // alle Molekülarten gelöst → Abschluss-Box nach dem Mond-Flug zeigen
 
 function sichereMondHaut() {
   if (mondHaut) return;
@@ -378,6 +379,79 @@ for (const p of PLACEHOLDERS) {
   m.position.set(cellX(p.col), cellY(p.row), -D / 2 + 0.065);
   kasten.add(m);
 }
+
+// ---- Gerippte Schläuche (Terraform-Zuleitung) ----
+// Verbinden die beiden Platzhalter-Karten mit den unteren Reihen des Kastens:
+// "57 – 71" → obere untere Reihe (La–Lu, row 8), "89 – 103" → untere Reihe
+// (Ac–Lr, row 9). Jeder Schlauch kommt von der Unterkante seiner Karte,
+// führt hinter den Kasten nach unten und dockt mit einem Flansch links an
+// der Zielimme an (vor der Neon-Umrisslinie, auf halber Fächertiefe).
+// Farbe = CPK-Farbe des Zielatoms (Lanthan bzw. Actinium).
+const HOSE_R = 0.085;
+const dockMat = new THREE.MeshStandardMaterial({ color: 0x9aa4ae, roughness: 0.3, metalness: 0.95 });
+
+function makeRibbedHose(pts, farbe) {
+  const hoseMat = new THREE.MeshStandardMaterial({ color: farbe, roughness: 0.8, metalness: 0.15 });
+  const ribMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(farbe).lerp(new THREE.Color(0xffffff), 0.18),
+    roughness: 0.65, metalness: 0.2,
+  });
+  const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal');
+  const group = new THREE.Group();
+  group.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 120, HOSE_R, 12, false), hoseMat));
+  // Rippen: Ringe senkrecht zur Führungslinie, aufgehellt in der Schlauchfarbe
+  const count = Math.max(2, Math.floor(curve.getLength() / 0.16));
+  const ribs = new THREE.InstancedMesh(new THREE.TorusGeometry(HOSE_R + 0.03, 0.042, 8, 18), ribMat, count);
+  const m4 = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const unit = new THREE.Vector3(1, 1, 1);
+  const Z = new THREE.Vector3(0, 0, 1);
+  for (let i = 0; i < count; i++) {
+    const t = (i + 0.5) / count;
+    q.setFromUnitVectors(Z, curve.getTangentAt(t));
+    m4.compose(curve.getPointAt(t), q, unit);
+    ribs.setMatrixAt(i, m4);
+  }
+  group.add(ribs);
+  // Dock-Flansch am Ende (Achse entlang der Landungsrichtung) …
+  const dockP = curve.getPointAt(1);
+  const dockT = curve.getTangentAt(1);
+  const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.09, 20), dockMat);
+  flange.position.copy(dockP).addScaledVector(dockT, -0.03);
+  flange.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dockT);
+  group.add(flange);
+  // … und Anschlussstutzen an der Karten-Unterkante
+  const startP = curve.getPointAt(0);
+  const startT = curve.getTangentAt(0);
+  const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.14, 16), dockMat);
+  nozzle.position.copy(startP).addScaledVector(startT, -0.05);
+  nozzle.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), startT);
+  group.add(nozzle);
+  kasten.add(group);
+}
+
+const DOCK_X = cellX(2) - CS / 2 + 0.05;   // leicht in die linke Wand der Zielimme
+// Schlauch 1: Karte "57 – 71" (row 5) → La–Lu-Reihe (row 8), links andocken
+makeRibbedHose([
+  [cellX(2), cellY(5) - 0.40, -0.30],
+  [cellX(2), cellY(5) - 0.78, -0.62],
+  [cellX(2), cellY(7) + 0.4, -0.62],
+  [cellX(2) - 0.1, cellY(8), -0.62],
+  [cellX(1) - 0.05, cellY(8), -0.55],
+  [cellX(1) - 0.2, cellY(8), 0.22],
+  [DOCK_X, cellY(8), 0.22],
+], CPK_COLORS.La);
+// Schlauch 2: Karte "89 – 103" (row 6) → Ac–Lr-Reihe (row 9), weiter hinten
+// und weiter links geführt, damit sich die beiden Schläuche nicht kreuzen
+makeRibbedHose([
+  [cellX(2) + 0.1, cellY(6) - 0.40, -0.30],
+  [cellX(2) + 0.1, cellY(6) - 0.78, -0.90],
+  [cellX(2) + 0.1, cellY(8) - 0.1, -0.90],
+  [cellX(2), cellY(9), -0.90],
+  [cellX(0) + 0.5, cellY(9), -0.85],
+  [cellX(0) + 0.5, cellY(9), 0.22],
+  [DOCK_X, cellY(9), 0.22],
+], CPK_COLORS.Ac);
 
 // ---- Kugeln (Pyramid-Stapel im Fach, CPK-Symbolfarbe, ohne Leuchteffekt) ----
 // Jedes Fach hat 4 Kugel-Plätze; wird eine Kugel verbaut, füllt das Fach nach.
@@ -688,6 +762,12 @@ function beendeAufloesung() {
   stelleAufloesungZurueck();
   molecule.group.visible = false; // Restlos verschwunden
   mondFlug = { phase: 'fort', skala: mondFlug.skala };
+  // Alle Molekülarten geschafft: Abschluss-Box einblenden (nur einmal)
+  if (finaleAusstehend && !localStorage.getItem('finaleGesehen')) {
+    finaleAusstehend = false;
+    localStorage.setItem('finaleGesehen', '1');
+    document.getElementById('fertig').hidden = false;
+  }
 }
 
 function setPointer(e) {
@@ -961,6 +1041,10 @@ document.getElementById('missionLink').addEventListener('click', (e) => {
   e.preventDefault();
   missionBox.hidden = false;
 });
+// Abschluss-Box: Button schließt sie (Endstatus ist in localStorage gemerkt)
+document.getElementById('fertigBtn').addEventListener('click', () => {
+  document.getElementById('fertig').hidden = true;
+});
 
 document.getElementById('resetBtn').addEventListener('click', () => {
   if (!molecule) return;
@@ -1040,6 +1124,11 @@ function tick() {
         geloesteMolekuele.add(molekId);
         sichereMondHaut();
         aktualisiereMondBlend();
+        // Sind alle Molekülarten des JSON gelöst, folgt nach dem Mond-Flug
+        // die Abschluss-Box (einmalig, wie die Missions-Box)
+        if (geloesteMolekuele.size === Object.keys(molekulDaten.molekuele).length) {
+          finaleAusstehend = true;
+        }
       }
     }
   } else if (erfolgGezeigt) {

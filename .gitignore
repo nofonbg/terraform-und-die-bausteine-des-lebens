@@ -7,3 +7,6 @@ node_modules/
 # Bild-/Quellmaterialien, die für den Betrieb der App nicht benötigt werden
 img_*.png
 shutterstock_*
+
+# Arbeitsordner für Quellen/Materialien (lokal, nicht versioniert)
+Quellen/
