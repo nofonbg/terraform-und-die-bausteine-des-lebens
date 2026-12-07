@@ -1103,6 +1103,13 @@ document.getElementById('resetBtn').addEventListener('click', () => {
   stoppeMondFlug(); // ggf. Flug abbrechen: Molekül zurück an seinen Platz
   erfolgGezeigt = false;
   document.getElementById('erfolg').hidden = true;
+  // Mond-Überblendung komplett zurücksetzen: alle Arten zählen wieder als
+  // ungelöst, die Haut fährt weich auf opacity 0; der Abschluss-Zyklus
+  // (Abschluss-Box nach allen Lösungen) beginnt von vorn
+  geloesteMolekuele.clear();
+  finaleAusstehend = false;
+  localStorage.removeItem('finaleGesehen');
+  aktualisiereMondBlend();
   for (const node of molecule.sockets) {
     node.reserved = false;
     const b = node.filledBy;

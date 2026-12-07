@@ -33892,6 +33892,10 @@ void main() {
     stoppeMondFlug();
     erfolgGezeigt = false;
     document.getElementById("erfolg").hidden = true;
+    geloesteMolekuele.clear();
+    finaleAusstehend = false;
+    localStorage.removeItem("finaleGesehen");
+    aktualisiereMondBlend();
     for (const node of molecule.sockets) {
       node.reserved = false;
       const b = node.filledBy;

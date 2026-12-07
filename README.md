@@ -62,7 +62,9 @@ Futuristischer Periodensystem-Setzkasten in three.js:
     alles außer der Kopfzeile aus und wieder ein
   - Klick auf ein angeheftetes Atom löst es; **nach jedem Verbauen füllt sich
     das Fach wieder** (unendlicher Vorrat). „Zurücksetzen" holt alles zurück
-    und entleert das Magazin.
+    und entleert das Magazin – und setzt auch die **Mond-Überblendung auf 0**
+    (alle Molekülarten zählen wieder als ungelöst, die Abschluss-Box kann
+    nach erneutem Lösen aller Arten wieder erscheinen).
 - **Kamerasteuerung**: linkes Ziehen = drehen, **rechtes oder mittleres
   Ziehen = verschieben (Panning)**, Mausrad = zoomen – im Dialogbox als
   **Steuerungs-Tabelle** (3 Spalten, 3 Reihen): links das Maus-Symbol-Icon
