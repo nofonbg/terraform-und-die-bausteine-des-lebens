@@ -159,6 +159,25 @@ Zum Testen auf dem Desktop erzwingbar: `?qualitaet=mobil` bzw.
 `?qualitaet=desktop` an die URL hängen. Messwerte Vor/Nach:
 `Quellen/performance-*.md`.
 
+## Adaptive Performance-Regelung (Laufzeit-Fallback)
+
+Die Tier-Erkennung ist eine Startschätzung; wenn die Bildrate trotzdem
+wegkippt (thermisches Throttling, schwache GPU), greift zur Laufzeit ein
+Drei-Stufen-Regler (`perfRegler` in `src/main.js`), gemessen über die
+mittlere rAF-Rate pro Sekunde:
+
+| Stufe | Trigger | Maßnahme |
+|---|---|---|
+| 0 | Start | Basis-Konfiguration |
+| 1 | < 45 fps über 2 s | Pixel-Ratio eine Kappe runter (volle Frame-Rate bleibt) |
+| 2 | weiterhin < 45 fps | Pixel-Ratio minimal + exaktes 30-FPS-Pacing (jeden 2. Vsync rendern; Animationen sind dt-basiert und laufen zeitlich unverändert weiter) |
+
+Rückbau erst bei > 55 fps über 5 s durchgehend, eine Stufe pro Durchlauf,
+nach jeder Stufenänderung 3 s Mess-Pause (Hysterese gegen Flackern).
+Diagnose: `window.__mk.perf` (stufe, fps, pixelRatio, pacing30, renders).
+Abschaltbar: `?adaptive=0`. Messprotokoll mit Lasttest-Trace:
+`Quellen/performance-adaptiv.md`.
+
 ## Starten
 
 ```bash

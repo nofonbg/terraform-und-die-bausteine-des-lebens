@@ -1080,8 +1080,67 @@ document.getElementById('resetBtn').addEventListener('click', () => {
   }
 });
 
+// ---- Adaptive Performance-Regelung (Fallback für schwache Geräte) ----
+// MOBILE_TIER ist eine statische Startschätzung; diese Regelung korrigiert
+// sie zur Laufzeit, wenn die gemessene Bildrate wegkippt (thermisches
+// Throttling, schwache GPU, alter Browser):
+//   Stufe 0: Basis-Konfiguration (60 fps)
+//   Stufe 1: Pixel-Ratio eine Kappe runter – hält volle Frame-Rate und
+//            damit Input-Frische beim Atome-Ziehen (Füllrate ist auf
+//            Mobil-GPUs der dominante Kostenblock)
+//   Stufe 2: Pixel-Ratio minimal + exaktes 30-FPS-Pacing (jeden zweiten
+//            Vsync rendern). Alle Animationen sind dt-basiert, die Welt
+//            bleibt zeitlich identisch – nur gröber gesampelt; für die
+//            langsamen Ambient-Bewegungen (Himmel 0,5°/s, Mond 0,6°/s) ist
+//            30 vs. 60 fps nicht unterscheidbar.
+// Rückbau mit Hysterese: erst > 55 fps über 5 s durchgehend → eine Stufe
+// zurück (nach jeder Stufenänderung 3 s Mess-Pause), damit nicht um die
+// Schwelle herum geflackert wird. Abschaltbar: ?adaptive=0
+const adaptiveAn = new URLSearchParams(location.search).get('adaptive') !== '0';
+const PR_KAPPEN = MOBILE_TIER ? [1.5, 1.25, 1.0] : [2, 1.5, 1.0];
+let perfStufe = 0;
+let pacing30 = false;
+let letzteFps = 60;
+
+function wendePerfStufeAn() {
+  const cap = PR_KAPPEN[Math.min(perfStufe, PR_KAPPEN.length - 1)];
+  const pr = Math.min(window.devicePixelRatio, cap);
+  renderer.setPixelRatio(pr);          // resizep den Zeichen-Buffer (ohne CSS)
+  composer.setPixelRatio(pr);          // Render-Targets + Bloom-Pass mitziehen
+  pacing30 = perfStufe >= 2;
+}
+
+let fpsFrames = 0;
+let fpsMessStart = performance.now();
+let niedrigSek = 0, hochSek = 0, cooldownBis = 0;
+function perfRegler(jetzt) {
+  if (!adaptiveAn) return;
+  fpsFrames++;
+  const dauer = jetzt - fpsMessStart;
+  if (dauer < 1000) return;
+  // FPS = mittlere rAF-Rate (Vsync-Takt). Auch im Pacing-Modus zeigt sie,
+  // ob die Last noch in den Takt passt: renders, die länger als ein Frame
+  // dauern, verschieben die nachfolgenden rAF-Intervalle messbar
+  letzteFps = Math.round((fpsFrames * 1000) / dauer);
+  fpsFrames = 0;
+  fpsMessStart = jetzt;
+  if (jetzt < cooldownBis) { niedrigSek = hochSek = 0; return; }
+  if (letzteFps < 45) { niedrigSek++; hochSek = 0; }
+  else if (letzteFps > 55) { hochSek++; niedrigSek = 0; }
+  else { niedrigSek = hochSek = 0; } // zone dazwischen: keine Wirkung
+  if (niedrigSek >= 2 && perfStufe < PR_KAPPEN.length - 1) {
+    perfStufe++; wendePerfStufeAn();
+    niedrigSek = hochSek = 0; cooldownBis = jetzt + 3000;
+  } else if (hochSek >= 5 && perfStufe > 0) {
+    perfStufe--; wendePerfStufeAn();
+    niedrigSek = hochSek = 0; cooldownBis = jetzt + 3000;
+  }
+}
+
 // ---- Loop ----
 const clock = new THREE.Clock();
+let frameNr = 0;
+let rendersGesamt = 0;
 function tick() {
   requestAnimationFrame(tick);
   const dt = Math.min(clock.getDelta(), 0.1);
@@ -1167,7 +1226,12 @@ function tick() {
   }
 
   controls.update();
-  composer.render();
+  // 30-FPS-Pacing (Stufe 2): exakt jeden zweiten Vsync rendern – Updates
+  // laufen weiterhin in jedem rAF (billig, dt-basiert), nur die teure
+  // Composer-Renderung wird halbiert
+  frameNr++;
+  if (!pacing30 || frameNr % 2 === 0) { composer.render(); rendersGesamt++; }
+  perfRegler(performance.now());
 }
 tick();
 
@@ -1196,6 +1260,14 @@ window.__mk = {
   scene, camera, renderer, balls, controls, sky, SKY_ACHSE,
   get molecule() { return molecule; },
   get magazin() { return magazin; },
+  perf: {
+    get stufe() { return perfStufe; },
+    get pacing30() { return pacing30; },
+    get fps() { return letzteFps; },
+    get pixelRatio() { return renderer.getPixelRatio(); },
+    get adaptiveAn() { return adaptiveAn; },
+    get renders() { return rendersGesamt; },
+  },
   screenPos(obj) {
     const v = new THREE.Vector3();
     obj.getWorldPosition(v);

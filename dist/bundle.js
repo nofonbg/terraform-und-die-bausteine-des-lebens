@@ -33882,7 +33882,59 @@ void main() {
       tweenPos(b, b.userData.home, 0.55, () => removeBall(b));
     }
   });
+  var adaptiveAn = new URLSearchParams(location.search).get("adaptive") !== "0";
+  var PR_KAPPEN = MOBILE_TIER ? [1.5, 1.25, 1] : [2, 1.5, 1];
+  var perfStufe = 0;
+  var pacing30 = false;
+  var letzteFps = 60;
+  function wendePerfStufeAn() {
+    const cap = PR_KAPPEN[Math.min(perfStufe, PR_KAPPEN.length - 1)];
+    const pr = Math.min(window.devicePixelRatio, cap);
+    renderer.setPixelRatio(pr);
+    composer.setPixelRatio(pr);
+    pacing30 = perfStufe >= 2;
+  }
+  var fpsFrames = 0;
+  var fpsMessStart = performance.now();
+  var niedrigSek = 0;
+  var hochSek = 0;
+  var cooldownBis = 0;
+  function perfRegler(jetzt) {
+    if (!adaptiveAn) return;
+    fpsFrames++;
+    const dauer = jetzt - fpsMessStart;
+    if (dauer < 1e3) return;
+    letzteFps = Math.round(fpsFrames * 1e3 / dauer);
+    fpsFrames = 0;
+    fpsMessStart = jetzt;
+    if (jetzt < cooldownBis) {
+      niedrigSek = hochSek = 0;
+      return;
+    }
+    if (letzteFps < 45) {
+      niedrigSek++;
+      hochSek = 0;
+    } else if (letzteFps > 55) {
+      hochSek++;
+      niedrigSek = 0;
+    } else {
+      niedrigSek = hochSek = 0;
+    }
+    if (niedrigSek >= 2 && perfStufe < PR_KAPPEN.length - 1) {
+      perfStufe++;
+      wendePerfStufeAn();
+      niedrigSek = hochSek = 0;
+      cooldownBis = jetzt + 3e3;
+    } else if (hochSek >= 5 && perfStufe > 0) {
+      perfStufe--;
+      wendePerfStufeAn();
+      niedrigSek = hochSek = 0;
+      cooldownBis = jetzt + 3e3;
+    }
+  }
   var clock = new Clock();
+  var frameNr = 0;
+  var rendersGesamt = 0;
   function tick() {
     requestAnimationFrame(tick);
     const dt = Math.min(clock.getDelta(), 0.1);
@@ -33952,7 +34004,12 @@ void main() {
       }
     }
     controls.update();
-    composer.render();
+    frameNr++;
+    if (!pacing30 || frameNr % 2 === 0) {
+      composer.render();
+      rendersGesamt++;
+    }
+    perfRegler(performance.now());
   }
   tick();
   window.addEventListener("resize", () => {
@@ -33983,6 +34040,26 @@ void main() {
     },
     get magazin() {
       return magazin;
+    },
+    perf: {
+      get stufe() {
+        return perfStufe;
+      },
+      get pacing30() {
+        return pacing30;
+      },
+      get fps() {
+        return letzteFps;
+      },
+      get pixelRatio() {
+        return renderer.getPixelRatio();
+      },
+      get adaptiveAn() {
+        return adaptiveAn;
+      },
+      get renders() {
+        return rendersGesamt;
+      }
     },
     screenPos(obj) {
       const v = new Vector3();
