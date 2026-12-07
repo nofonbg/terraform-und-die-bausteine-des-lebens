@@ -4,6 +4,8 @@
 
 Futuristischer Periodensystem-Setzkasten in three.js:
 
+### Ein Terraformer stattet Planeten und Monde mit den Bausteinen des Lebens aus.
+
 [![Molekül-Baukasten](docs/terraformer.jpg)](docs/terraformer.jpg)
 
 - **Setzkasten** in der Silhouette des Periodensystems,
