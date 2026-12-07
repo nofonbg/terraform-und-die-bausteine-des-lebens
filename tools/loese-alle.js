@@ -9,11 +9,14 @@
 //
 // Ablauf (UI-Vorspiel, damit der Lauf wie ein Mensch aussieht):
 //   a) Missions-Box wird gezeigt (beim Erststart automatisch, sonst per
-//      #missionLink eingeblendet)
-//   b) Missions-Box schließen → damit sind die beiden Dropdown-Listen
-//      (MOLEKÜL / GERÜST) sichtbar und bedienbar
-//   c) Info-Panel (#ui) minimieren (#minBtn) – die Dialogbox steht nicht
-//      mehr vor klickbaren Atomen im Weg
+//      #missionLink eingeblendet) und läuft 3 Sekunden mit eingeblendeten
+//      Fortschrittsbalken, dann schließen
+//   b) damit sind die beiden Dropdown-Listen (MOLEKÜL / GERÜST) sichtbar
+//      und bedienbar; das Info-Panel (#ui) BLEIBT offen, damit die
+//      Molekülart während des Laufs sichtbar ist
+//   c) am Ende wird die Abschluss-Box („Hi Terraformer“) angezeigt und
+//      stehen gelassen – finaleGSeen wird vorher geleert, damit die App
+//      sie auch wirklich einblendet
 //
 // Löse-Strategie (schneller als naives Socket-für-Socket):
 //   - pro Molekül werden die Atomarten GRUPIERT: jede Art wird erst
@@ -56,20 +59,30 @@
     return false;
   }
 
-  // ---- UI-Vorspiel: Mission zeigen → Dropdowns → Panel minimieren ----
+  // ---- UI-Vorspiel: Mission 3 s mit Balken → Dropdowns → Panel offen ----
   const missionBox = document.getElementById('mission');
   if (missionBox.hidden) document.getElementById('missionLink').click(); // Erststart übersprungen?
   await warte(() => !missionBox.hidden, 3000);
-  console.log('1) Missions-Box gezeigt');
+  // Fortschrittsbalken zählt die 3 s Missions-Anzeige herunter
+  const missionCard = missionBox.querySelector('.mission-card');
+  const balken = document.createElement('div');
+  balken.style.cssText = 'margin:14px 0 10px;height:6px;border-radius:3px;background:rgba(47,214,255,.18);overflow:hidden';
+  const fuellung = document.createElement('div');
+  fuellung.style.cssText = 'height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,#2fd6ff,#d4489b);transition:width 3s linear';
+  balken.appendChild(fuellung);
+  missionCard.insertBefore(balken, document.getElementById('missionBtn'));
+  console.log('1) Missions-Box gezeigt – läuft 3 s mit Fortschrittsbalken');
+  requestAnimationFrame(() => { fuellung.style.width = '100%'; });
+  await wait(3000);
+  balken.remove();
   document.getElementById('missionBtn').click(); // annehmen → Haupt-UI wird sichtbar
   await wait(250);
   const molekSel = document.getElementById('molekSel');
   const formSel = document.getElementById('formSel');
   console.log(`2) Dropdown-Listen sichtbar: MOLEKÜL (${molekSel.options.length} Einträge), GERÜST (${formSel.options.length} Einträge)`);
-  if (!document.getElementById('ui').classList.contains('minimiert')) {
-    document.getElementById('minBtn').click();
-  }
-  console.log('3) Dialogbox (#ui) minimiert');
+  console.log('3) Dialogbox (#ui) bleibt offen – die Molekülart bleibt sichtbar');
+  // damit die App die Abschluss-Box am Ende auch wirklich einblendet
+  localStorage.removeItem('finaleGesehen');
 
   // ---- Magazin für eine Atomart laden (ein Fach-Klick = ganzer Bedarf) ----
   async function ladeMagazinFuer(sym) {
@@ -129,12 +142,10 @@
     console.log(fort ? `  Auflösung beim Mond abgeschlossen` : `  ✗ Timeout: Auflösung nicht gesehen`);
   }
 
-  // Endzustand melden; Abschluss-Box (falls sichtbar) wegklicken
+  // Endzustand melden; die Abschluss-Box muss am Ende sichtbar sein
   const fertig = document.getElementById('fertig');
-  if (!fertig.hidden) {
-    document.getElementById('fertigBtn').click();
-    console.log('Abschluss-Box („Hi Terraformer“) geschlossen');
-  }
+  const fertigZeigt = await warte(() => !fertig.hidden, 15000, 250);
+  console.log(fertigZeigt ? 'Abschluss-Box („Hi Terraformer“) wird angezeigt' : '✗ Abschluss-Box nicht erschienen');
   let mond = null;
   mk.scene.traverse((o) => {
     if (o.isMesh && o.material?.map && /mond\.jpg/.test(o.material.map.image?.src || '')) mond = o;

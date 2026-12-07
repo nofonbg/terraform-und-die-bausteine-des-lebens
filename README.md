@@ -200,13 +200,16 @@ Aufruf: Seiten-DevTools öffnen (F12 / Cmd+Opt+I), Dateiinhalt in die Konsole
 kopieren, Enter drücken. Mehrfachausführen ist ungefährlich (pro Molekülart
 zählt nur die erste Lösung).
 
-Ablauf: zuerst wird die Missions-Box gezeigt und geschlossen, dann die
-beiden Dropdown-Listen (MOLEKÜL / GERÜST) freigegeben und das Info-Panel
-minimiert. Pro Molekül werden die Atomarten **gruppiert** – jede Art wird
-erst vollständig verbaut, bevor die nächste gewählt wird (ein Fach-Klick
-lädt den ganzen Bedarf dieser Art). Die Mond-Sequenz (Erfolg → Flug →
-Docken → Auflösung) wird als ganzes abgewartet, bevor das nächste Molekül
-angewählt wird. Laufzeit für alle 7 Moleküle: rund 100 s.
+Ablauf: zuerst wird die Missions-Box gezeigt und läuft **3 Sekunden mit
+eingeblendeten Fortschrittsbalken**, dann geschlossen – damit die beiden
+Dropdown-Listen (MOLEKÜL / GERÜST) sichtbar sind. Das Info-Panel bleibt
+**offen**, damit die Molekülart während des Laufs sichtbar ist. Pro Molekül
+werden die Atomarten **gruppiert** – jede Art wird erst vollständig verbaut,
+bevor die nächste gewählt wird (ein Fach-Klick lädt den ganzen Bedarf dieser
+Art). Die Mond-Sequenz (Erfolg → Flug → Docken → Auflösung) wird als ganzes
+abgewartet, bevor das nächste Molekül angewählt wird. Am Ende wird die
+Abschluss-Box („Hi Terraformer“) eingeblendet und stehen gelassen.
+Laufzeit für alle 7 Moleküle: rund 100 s.
 
 ## Struktur
 
