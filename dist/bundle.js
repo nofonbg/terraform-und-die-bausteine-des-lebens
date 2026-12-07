@@ -33117,15 +33117,31 @@ void main() {
   sky.renderOrder = -1;
   scene.add(sky);
   var MOON_SPIN = Math.PI * 2 / (10 * 60);
+  var MOND_RADIUS = 9;
   var moonTex = new TextureLoader().load("assets/mond.jpg");
   moonTex.colorSpace = SRGBColorSpace;
   var mond = new Mesh(
-    new SphereGeometry(9, 48, 32),
+    new SphereGeometry(MOND_RADIUS, 48, 32),
     new MeshBasicMaterial({ map: moonTex, fog: false })
   );
   mond.position.set(-49.5, 47.5, -108);
   mond.rotation.z = 0.09;
   scene.add(mond);
+  var MOND_INSET_PX = 50;
+  function platziereMond() {
+    const rechteck = renderer.domElement.getBoundingClientRect();
+    const W = rechteck.width, H = rechteck.height;
+    const tanV = Math.tan(camera.fov / 2 * Math.PI / 180);
+    const d = camera.position.distanceTo(mond.position);
+    const fPx = H / 2 / tanV;
+    const rPx = fPx * MOND_RADIUS / Math.sqrt(Math.max(d * d - MOND_RADIUS ** 2, 1));
+    const xNdc = (MOND_INSET_PX + rPx) / W * 2 - 1;
+    const yNdc = 1 - (MOND_INSET_PX + rPx) / H * 2;
+    const dir = new Vector3(xNdc * tanV * (W / H), yNdc * tanV, -1).applyQuaternion(camera.quaternion).normalize();
+    mond.position.copy(camera.position).addScaledVector(dir, d);
+    mond.updateMatrixWorld(true);
+  }
+  platziereMond();
   var MOND_BLEND_MAX = 0.7;
   var mondHautTex = new TextureLoader().load("assets/erde.jpg");
   mondHautTex.colorSpace = SRGBColorSpace;
@@ -34018,6 +34034,7 @@ void main() {
     renderer.setSize(window.innerWidth, window.innerHeight);
     composer.setSize(window.innerWidth, window.innerHeight);
     if (!benutzerInteragiert) passeKameraEin();
+    platziereMond();
   });
   (async function init() {
     const res = await fetch("molekuele.json");

@@ -134,9 +134,12 @@ Futuristischer Periodensystem-Setzkasten in three.js:
   Die Textur ist um die waagerechte Achse gespiegelt (`flipY = false`), damit
   die farbigen Nebel-Bänder im oberen Bildbereich vorbeiziehen.
 - **Mond**: `assets/mond.jpg` als Textur auf einer Kugel (r = 9, weit hinten
-  links), die sich mit **1 Umdrehung pro 10 Minuten** selbst dreht; er steht
-  so, dass ein kleinerer Teil außerhalb des Bildschirms liegt (oben links).
-  Unbeleuchtetes Basic-Material ohne Szenennebel – wie ein fotografischer Mond.
+  links), die sich mit **1 Umdrehung pro 10 Minuten** selbst dreht. Die
+  sichtbare Silhouette ist exakt **50 px vom oberen und linken Bildrand**
+  eingerahmt – dieselbe Distanz, die das Info-Panel vom oberen und rechten
+  Rand hält (`platziereMond()` rechnet die Weltposition aus der
+  Kameraprojektion, bei jedem Resize neu). Unbeleuchtetes Basic-Material
+  ohne Szenennebel – wie ein fotografischer Mond.
 
 ## Mobiles Qualitäts-Tier
 

@@ -205,21 +205,47 @@ const sky = new THREE.Mesh(
 sky.renderOrder = -1; // zuerst zeichnen, danach decken alle Objekte korrekt ab
 scene.add(sky);
 
-// ---- Mond: Kugel mit Foto-Textur, oben links, teilweise außerhalb des Bildschirms ----
+// ---- Mond: Kugel mit Foto-Textur, oben links ----
 // Steht weit entfernt (r = 180-Himmel liegt dahinter), unbeleuchtet (Basic-
 // Material) und ohne Szenennebel. Eigene langsame Rotation wie der Himmel.
+// Die Sichtbarkeitssilhouette (die sichtbare Scheibe der Kugel) wird exakt
+// MOND_INSET_PX vom oberen und linken Bildrand eingerahmt – dieselbe Distanz,
+// die das Info-Panel (#ui) vom oberen und rechten Rand hält. Die bisherige
+// Tiefe (Abstand zur Kamera) bleibt erhalten, die scheinbare Größe ändert
+// sich also nicht; bei jedem Resize wird neu gerechnet, damit der Rand-
+// abstand pixelgenau bleibt.
 const MOON_SPIN = (Math.PI * 2) / (10 * 60); // 1 Umdrehung pro 10 Minuten
+const MOND_RADIUS = 9;
 const moonTex = new THREE.TextureLoader().load('assets/mond.jpg');
 moonTex.colorSpace = THREE.SRGBColorSpace;
 const mond = new THREE.Mesh(
-  new THREE.SphereGeometry(9, 48, 32),
+  new THREE.SphereGeometry(MOND_RADIUS, 48, 32),
   new THREE.MeshBasicMaterial({ map: moonTex, fog: false }),
 );
-// Position so gewählt, dass der Mond in der Standard-Ansicht oben links
-// sitzt und ein kleiner Teil über den Bildrand hinausragt
-mond.position.set(-49.5, 47.5, -108);
+mond.position.set(-49.5, 47.5, -108); // Starttiefe, wird von platziereMond() gehalten
 mond.rotation.z = 0.09; // leichte Achsenneigung
 scene.add(mond);
+
+const MOND_INSET_PX = 50; // wie #ui in index.html (oben/rechts)
+function platziereMond() {
+  const rechteck = renderer.domElement.getBoundingClientRect();
+  const W = rechteck.width, H = rechteck.height;
+  const tanV = Math.tan((camera.fov / 2) * Math.PI / 180);
+  // Scheinbarer Radius der Silhouetten-Kante – exakt für eine Kugel:
+  // f · r / √(d² − r²), mit f = Brennenne in px
+  const d = camera.position.distanceTo(mond.position);
+  const fPx = (H / 2) / tanV;
+  const rPx = fPx * MOND_RADIUS / Math.sqrt(Math.max(d * d - MOND_RADIUS ** 2, 1));
+  // Gewünschtes Silhouetten-Zentrum in px: vom Rand aus Radius + 50 px
+  const xNdc = ((MOND_INSET_PX + rPx) / W) * 2 - 1;
+  const yNdc = 1 - ((MOND_INSET_PX + rPx) / H) * 2;
+  // Strahl durch diesen NDC-Punkt (Kamera-Raum: Blickachse = −z) → Welt
+  const dir = new THREE.Vector3(xNdc * tanV * (W / H), yNdc * tanV, -1)
+    .applyQuaternion(camera.quaternion).normalize();
+  mond.position.copy(camera.position).addScaledVector(dir, d);
+  mond.updateMatrixWorld(true);
+}
+platziereMond();
 
 // ---- Mond-Überblendung: jede gelöste Molekülart mischt assets/erde.jpg ----
 // Anteil = 70 % × (gelöste Molekülarten / alle Moleküle im JSON), maximal 70 %.
@@ -1241,6 +1267,7 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
   composer.setSize(window.innerWidth, window.innerHeight);
   if (!benutzerInteragiert) passeKameraEin(); // Ausgangszoom bleibt bildfüllend
+  platziereMond(); // Mond-Randabstand pixelgenau halten
 });
 
 // ---- Aufbau: Moleküldaten laden, erst dann wird das Gerüst gebaut ----
