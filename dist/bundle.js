@@ -33069,9 +33069,11 @@ void main() {
     p.project(camera);
     const r = renderer.domElement.getBoundingClientRect();
     const gapPx = (1 - p.y) / 2 * r.height;
+    const worldPerPx = 2 * Math.tan(camera.fov / 2 * Math.PI / 180) * (camera.position.z - MOLECULE_POS.z) / r.height;
     if (gapPx > 0) {
-      const worldPerPx = 2 * Math.tan(camera.fov / 2 * Math.PI / 180) * (camera.position.z - MOLECULE_POS.z) / r.height;
       MOLECULE_POS.y += 0.5 * gapPx * worldPerPx;
+    } else {
+      MOLECULE_POS.y -= (12 - gapPx) * worldPerPx;
     }
   }
   passeKameraEin();

@@ -136,7 +136,10 @@ Futuristischer Periodensystem-Setzkasten in three.js:
   Scrollung hält die Box immer im Bild. Über dem
   Skelett wird die Leerfläche zur Hälfte genutzt (`Box3`-Messung beim Bauen/
   Resize), die andere Hälfte bleibt als Rand oben frei – Platz für noch
-  größere Moleküle als Zucker.
+  größere Moleküle als Zucker. Ragt das Gerüst bei breiten Fenstern (z. B.
+  1366×768 oder Landscape-Handy) über die Bildschirmoberkante, wird es umgekehrt
+  so weit nach unten gezogen, dass oben ein knapper Rand bleibt – alle Sockets
+  bleiben sichtbar und anklickbar.
 - **Nebel-Hintergrund**: `assets/nebel.jpg` (aus Space_Nebula_C.exr verkleinert,
   4096×2048, < 0.4 MB; im mobilen Tier `nebel-klein.jpg`, 2048×1024) als
   Equirect-Textur auf einer Kugel (von innen sichtbar),

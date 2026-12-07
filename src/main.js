@@ -138,10 +138,17 @@ function verankereMolecule() {
   p.project(camera);
   const r = renderer.domElement.getBoundingClientRect();
   const gapPx = ((1 - p.y) / 2) * r.height;   // Leerfläche bis Bildschirmoberkante
+  const worldPerPx = (2 * Math.tan((camera.fov / 2) * Math.PI / 180) *
+    (camera.position.z - MOLECULE_POS.z)) / r.height;
   if (gapPx > 0) {
-    const worldPerPx = (2 * Math.tan((camera.fov / 2) * Math.PI / 180) *
-      (camera.position.z - MOLECULE_POS.z)) / r.height;
+    // Headroom: die Leerfläche über dem Gerüst auf die Hälfte verkürzen, die
+    // andere Hälfte bleibt als Rand oben frei (Platz für größere Moleküle).
     MOLECULE_POS.y += 0.5 * gapPx * worldPerPx;
+  } else {
+    // Breite Fenster (z. B. 1366×768, Landscape-Handy): das Gerüst ragt über
+    // die Bildschirmoberkante hinaus – so weit nach unten ziehen, dass oben
+    // einknapper Rand bleibt (Sonst wären obere Atome unerreichbar).
+    MOLECULE_POS.y -= (12 - gapPx) * worldPerPx;
   }
 }
 passeKameraEin();
