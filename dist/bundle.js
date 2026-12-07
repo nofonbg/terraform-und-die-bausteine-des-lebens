@@ -33452,7 +33452,9 @@ void main() {
   function befuelleDropdowns() {
     const molSel = document.getElementById("molekSel");
     molSel.innerHTML = "";
-    for (const [id, m] of Object.entries(molekulDaten.molekuele)) {
+    const atomzahl = (m) => Math.max(...Object.values(m.varianten).map((v) => v.atome.length));
+    const eintraege = Object.entries(molekulDaten.molekuele).sort(([, a], [, b]) => atomzahl(a) - atomzahl(b));
+    for (const [id, m] of eintraege) {
       const o = document.createElement("option");
       o.value = id;
       o.textContent = m.name;

@@ -19,6 +19,8 @@
 //      sie auch wirklich einblendet
 //
 // Löse-Strategie (schneller als naives Socket-für-Socket):
+//   - Moleküle werden nach Größe (Atomzahl) gelöst, aufsteigend: erst O₂,
+//     zuletzt C₆H₁₂O₆ – dieselbe Reihenfolge wie im Dropdown.
 //   - pro Molekül werden die Atomarten GRUPIERT: jede Art wird erst
 //     vollständig verbaut, bevor die nächste gewählt wird. Ein Klick auf ein
 //     Fach lädt den ganzen Bedarf dieser Art (ladeMagazin zählt die freien
@@ -125,11 +127,23 @@
     return warte(() => mk.molecule && mk.molecule.group.visible === false, maxMs, 250);
   }
 
-  // Alle Molekül-IDs aus dem Dropdown lesen (kommt direkt aus molekuele.json;
-  // der Fetch beim Seitenstart kann noch laufen)
-  await warte(() => molekSel.options.length > 0, 5000);
-  const ids = [...molekSel.options].map((o) => o.value);
-  console.log(`Loese ${ids.length} Molekuele: ${ids.join(', ')}`);
+  // Alle Molekül-IDs nach Größe sortieren (Atomzahl aus molekuele.json,
+  // aufsteigend: O₂ → C₆H₁₂O₆; bei gleicher Zahl bleibt die JSON-Reihenfolge).
+  // Der Fetch beim Seitenstart kann noch laufen – kurz warten, Notfalls Fallback
+  // auf die (ebenfalls sortierte) Dropdown-Reihenfolge.
+  let ids = null;
+  try {
+    const daten = await (await fetch('molekuele.json')).json();
+    const atomzahl = (m) => Math.max(...Object.values(m.varianten).map((v) => v.atome.length));
+    ids = Object.entries(daten.molekuele)
+      .sort(([, a], [, b]) => atomzahl(a) - atomzahl(b))
+      .map(([id]) => id);
+  } catch { /* Fallback unten */ }
+  if (!ids || ids.length === 0) {
+    await warte(() => molekSel.options.length > 0, 5000);
+    ids = [...molekSel.options].map((o) => o.value);
+  }
+  console.log(`Loese ${ids.length} Molekuele (klein → groß): ${ids.join(', ')}`);
 
   for (const id of ids) {
     molekSel.value = id;

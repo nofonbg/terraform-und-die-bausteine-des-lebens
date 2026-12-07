@@ -19,7 +19,9 @@ Futuristischer Periodensystem-Setzkasten in three.js:
   Staubpartikel bleiben von der Kastenfläche fern, damit nichts „durch" die Fächer zu leuchten scheint.
 - **Molekül-Gerüste** – im Info-Panel wählbar, Daten kommen aus `molekuele.json`
   (wird beim Start bzw. Neustart geladen, bevor die Szene aufgebaut wird;
-  neue Moleküle dort eintragen → erscheinen automatisch in der Dropdownliste):
+  neue Moleküle dort eintragen → erscheinen automatisch in der Dropdownliste;
+  die Liste ist **nach Größe sortiert** – Atomzahl aufsteigend, O₂ bis
+  C₆H₁₂O₆, bei gleicher Zahl JSON-Reihenfolge):
   - **Zucker** (C₆H₁₂O₆) mit zwei Varianten:
     - Ring (Pyranose): β-D-Glucopyranose, chemisch korrekt nur Einfachbindungen
     - Offene Kette (C=O): Kettenform mit echter **Doppelbindung** an der Aldehyd-Gruppe (C1=O1)
@@ -203,7 +205,9 @@ zählt nur die erste Lösung).
 Ablauf: zuerst wird die Missions-Box gezeigt und läuft **3 Sekunden mit
 eingeblendeten Fortschrittsbalken**, dann geschlossen – damit die beiden
 Dropdown-Listen (MOLEKÜL / GERÜST) sichtbar sind. Das Info-Panel bleibt
-**offen**, damit die Molekülart während des Laufs sichtbar ist. Pro Molekül
+**offen**, damit die Molekülart während des Laufs sichtbar ist. Gelöst wird
+in **Größen-Reihenfolge** (Atomzahl aufsteigend: O₂ → H₂O → CO₂ → NH₃ →
+CH₄ → Glycin → C₆H₁₂O₆ – dieselbe Sortierung wie im Dropdown). Pro Molekül
 werden die Atomarten **gruppiert** – jede Art wird erst vollständig verbaut,
 bevor die nächste gewählt wird (ein Fach-Klick lädt den ganzen Bedarf dieser
 Art). Die Mond-Sequenz (Erfolg → Flug → Docken → Auflösung) wird als ganzes
