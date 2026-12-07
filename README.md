@@ -53,7 +53,12 @@ Futuristischer Periodensystem-Setzkasten in three.js:
     nicht). Funktioniert auch mit **×0-Magazin** (z. B. ungebrauchtes
     Element) und jederzeit wiederholbar: Die Kugel bleibt während Aufblitzen
     und Rückflug "besetzt" und wird von keiner neuen Zuordnung mehr
-    mitgenommen (kein Zurück-zerren mitten im Flug, keine Geist-Kugeln)
+    mitgenommen (kein Zurück-zerren mitten im Flug, keine Geist-Kugeln).
+    **Vorrang-Regel gegen Überlappung**: Das Molekülgerüst ragt über die
+    Kasten-Reihen – ein Fach-Klick gewinnt immer dann, wenn die Fach-Kugel
+    tatsächlich unter dem Zeiger liegt; nur bei direktem Treffer auf einen
+    Platzhalter-Ring gehört der Klick dem Socket (der großzügige
+    Screen-Space-Radius der Sockets verschluckt sonst Fach-Klicks)
   - **Sockets werden reserviert**, sobald ein Atom auf dem Weg dorthin ist –
     Mehrfachklicks auf denselben Socket können keinen Socket "verbrauchen"
   - Auch **fertig belegte Elemente** lassen sich regulär wählen (Magazin

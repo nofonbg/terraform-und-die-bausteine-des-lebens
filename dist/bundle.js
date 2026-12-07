@@ -33687,6 +33687,15 @@ void main() {
     }
     return best;
   }
+  function ringUnterZeiger() {
+    if (!molecule) return false;
+    raycaster.setFromCamera(pointer, camera);
+    const rings = [];
+    for (const n of molecule.sockets) {
+      if (n.ring && !n.filledBy && !n.reserved) rings.push(n.ring);
+    }
+    return raycaster.intersectObjects(rings, false).length > 0;
+  }
   function setHighlight(node) {
     if (highlighted === node) return;
     if (highlighted) molecule.setHighlight(highlighted, false);
@@ -33816,9 +33825,11 @@ void main() {
       cursorBadgeEl.style.left = `${e.clientX}px`;
       cursorBadgeEl.style.top = `${e.clientY}px`;
     }
-    const node = magazin ? findSocketAtPointer(magazin.symbol) : null;
+    const b0 = pickBall();
+    let node = magazin ? findSocketAtPointer(magazin.symbol) : null;
+    if (node && b0 && !ringUnterZeiger()) node = null;
     if (node !== highlighted) setHighlight(node);
-    const b = node ? null : pickBall();
+    const b = node ? null : b0;
     if (b !== hovered) {
       if (hovered) hovered.scale.setScalar(1);
       hovered = b;
@@ -33843,7 +33854,9 @@ void main() {
     downAt = null;
     if (moved > 6) return;
     setPointer(e);
-    const node = magazin ? findSocketAtPointer(null) : null;
+    const b = pickBall();
+    let node = magazin ? findSocketAtPointer(null) : null;
+    if (node && b && !ringUnterZeiger()) node = null;
     if (node && magazin) {
       if (node.element === magazin.symbol) {
         if (magazin.count > 0) setzeAtom(node);
@@ -33852,7 +33865,6 @@ void main() {
       }
       return;
     }
-    const b = pickBall();
     if (!b) return;
     if (b.userData.socket) {
       detach(b);

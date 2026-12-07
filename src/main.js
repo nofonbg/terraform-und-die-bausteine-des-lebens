@@ -861,6 +861,21 @@ function findSocketAtPointer(sym) {
   return best;
 }
 
+// Liegt der Zeiger direkt auf einem freien Platzhalter-Ring (echte Mesh-
+// Intersection, nicht nur Nähe)? Das Molekülgerüst überlappt die Kasten-
+// Reihen – der großzügige Socket-Radius von findSocketAtPointer darf
+// Fach-Klicks dabei nicht verschlucken: wird tatsächlich ein Ring getroffen,
+// gehört der Klick dem Socket, sonst (nur Nähe) einer eventuellen Kugel.
+function ringUnterZeiger() {
+  if (!molecule) return false;
+  raycaster.setFromCamera(pointer, camera);
+  const rings = [];
+  for (const n of molecule.sockets) {
+    if (n.ring && !n.filledBy && !n.reserved) rings.push(n.ring);
+  }
+  return raycaster.intersectObjects(rings, false).length > 0;
+}
+
 function setHighlight(node) {
   if (highlighted === node) return;
   if (highlighted) molecule.setHighlight(highlighted, false);
@@ -1016,9 +1031,13 @@ renderer.domElement.addEventListener('pointermove', (e) => {
     cursorBadgeEl.style.left = `${e.clientX}px`;
     cursorBadgeEl.style.top = `${e.clientY}px`;
   }
-  const node = magazin ? findSocketAtPointer(magazin.symbol) : null;
+  // Gleiche Vorrang-Regel wie beim Klick: Fach-Kugel am Zeiger hat Vorrang
+  // vor einem nur in der Nähe liegenden Socket (Ring-Treffer gewinnt)
+  const b0 = pickBall();
+  let node = magazin ? findSocketAtPointer(magazin.symbol) : null;
+  if (node && b0 && !ringUnterZeiger()) node = null;
   if (node !== highlighted) setHighlight(node);
-  const b = node ? null : pickBall();
+  const b = node ? null : b0;
   if (b !== hovered) {
     if (hovered) hovered.scale.setScalar(1);
     hovered = b;
@@ -1042,10 +1061,17 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   downAt = null;
   if (moved > 6) return; // Orbit-Rotation, kein Klick
   setPointer(e);
+  // Was tatsächlich unter dem Zeiger liegt, entscheidet: Eine Fach-Kugel am
+  // Zeiger hat Vorrang, auch wenn ein freier Socket in der Nähe liegt – das
+  // Molekülgerüst überlappt die Kasten-Reihen und der großzügige Socket-
+  // Radius würde sonst Fach-Klicks als (falsche) Sockettreffer verschlucken.
+  // Nur bei direktem Ring-Treffer gewinnt der Socket.
+  const b = pickBall();
+  let node = magazin ? findSocketAtPointer(null) : null;
+  if (node && b && !ringUnterZeiger()) node = null;
   // 1) Freien Socket anklicken -> Atom aus dem Magazin setzen;
   //    fremdes Element: Aufblitzen + Entfernen (falsche Zuordnung erlaubt,
   //    auch wenn das Magazin ×0 ist – die Auswahl muss jederzeit möglich sein)
-  const node = magazin ? findSocketAtPointer(null) : null;
   if (node && magazin) {
     if (node.element === magazin.symbol) {
       if (magazin.count > 0) setzeAtom(node); // richtig: nur bei vorhandenem Bedarf
@@ -1055,7 +1081,6 @@ renderer.domElement.addEventListener('pointerup', (e) => {
     return;
   }
   // 2) Kugel anklicken: angeheftet = lösen, im Fach = Magazin laden
-  const b = pickBall();
   if (!b) return;
   if (b.userData.socket) {
     detach(b);
