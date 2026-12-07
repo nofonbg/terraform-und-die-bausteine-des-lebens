@@ -40,8 +40,21 @@ function mulberry32(a) {
 
 // ---- Renderer / Scene / Kamera ----
 const container = document.getElementById('app');
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+// Mobiles Tier: Touch-Gerät oder kleiner Screen → reduzierte Qualität
+// (niedererer Pixel-Ratio-Cap, kleinere Himmelstextur). Zum Testen erzwingbar:
+//   ?qualitaet=mobil  bzw.  ?qualitaet=desktop
+const qParam = new URLSearchParams(location.search).get('qualitaet');
+const MOBILE_TIER = qParam
+  ? qParam === 'mobil'
+  : window.matchMedia('(pointer: coarse)').matches
+    || Math.min(window.innerWidth, window.innerHeight) < 768;
+
+// Antialiasing nur unterhalb dPR 2: bei hoher Pixeldichte kaum sichtbar,
+// MSAA auf großen Framepuffern aber teuer (v. a. mobil)
+const renderer = new THREE.WebGLRenderer({ antialias: window.devicePixelRatio < 2 });
+// Füllrate skaliert mit der Pixelzahl: auf kleinen Screens Cap 2 → 1.5
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, MOBILE_TIER ? 1.5 : 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
@@ -176,7 +189,11 @@ const SKY_SPIN = (Math.PI * 2) / (12 * 60); // rad pro Sekunde
 // (wie die Erdachse) – die Nebelbänder wandern dann schräg über den Himmel.
 const SKY_TILT = THREE.MathUtils.degToRad(30);
 const SKY_ACHSE = new THREE.Vector3(Math.sin(SKY_TILT), Math.cos(SKY_TILT), 0);
-const skyTex = new THREE.TextureLoader().load('assets/nebel.jpg');
+// Mobiles Tier bekommt die halbe Auflösung (2048×1024 statt 4096×2048):
+// weniger Textur-Bandbreite und VRAM auf Smartphones
+const skyTex = new THREE.TextureLoader().load(
+  MOBILE_TIER ? 'assets/nebel-klein.jpg' : 'assets/nebel.jpg',
+);
 skyTex.colorSpace = THREE.SRGBColorSpace;
 skyTex.wrapS = THREE.RepeatWrapping;
 skyTex.flipY = false; // um die waagerechte Achse spiegeln: Farbbänder oben
@@ -345,7 +362,9 @@ function makeLabelTexture(el) {
   g.fillText(el.name, 24 + w + 22, 128);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  // Anisotropie deckeln: max. 4 – auf Mobil-GPUs ist higher Aniso teuer,
+  // die Labels stehen fast frontal zur Kamera
+  tex.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
   return tex;
 }
 

@@ -125,7 +125,8 @@ Futuristischer Periodensystem-Setzkasten in three.js:
   Resize), die andere Hälfte bleibt als Rand oben frei – Platz für noch
   größere Moleküle als Zucker.
 - **Nebel-Hintergrund**: `assets/nebel.jpg` (aus Space_Nebula_C.exr verkleinert,
-  4096×2048, < 0.4 MB) als Equirect-Textur auf einer Kugel (von innen sichtbar),
+  4096×2048, < 0.4 MB; im mobilen Tier `nebel-klein.jpg`, 2048×1024) als
+  Equirect-Textur auf einer Kugel (von innen sichtbar),
   die sich mit **1 Umdrehung pro 12 Minuten** um eine **um 30° gegen die
   Lotrechte gekippte Drehachse** dreht (wie die Erdachse – der Himmel wandert
   schräg über das Bild; `SKY_TILT` / `SKY_ACHSE` in `src/main.js`) –
@@ -136,6 +137,27 @@ Futuristischer Periodensystem-Setzkasten in three.js:
   links), die sich mit **1 Umdrehung pro 10 Minuten** selbst dreht; er steht
   so, dass ein kleinerer Teil außerhalb des Bildschirms liegt (oben links).
   Unbeleuchtetes Basic-Material ohne Szenennebel – wie ein fotografischer Mond.
+
+## Mobiles Qualitäts-Tier
+
+Für kleine Geräte (Smartphones/Tablets) schaltet die App automatisch auf
+reduzierte Qualität – erkannt per `matchMedia('(pointer: coarse)')` oder
+Screen-Kante < 768 px (`MOBILE_TIER` in `src/main.js`):
+
+1. **Pixel-Ratio-Cap 1.5** statt 2 (Füllrate skaliert mit der Pixelzahl:
+   −44 % Pixel auf kleinen Screens)
+2. **Kein `backdrop-filter`-Blur** im Info-Panel (`#ui`) bei Touch-Geräten /
+   schmalen Viewports – Blur über Live-WebGL wird jeden Frame recomposited;
+   stattdessen dichterockerer Hintergrund (0.94)
+3. **Antialiasing nur bei dPR < 2** – MSAA auf großen Framepuffern ist teuer,
+   bei hoher Pixeldichte kaum sichtbar
+4. **Textur-Anisotropie max. 4** (statt GPU-Maximum) für die Element-Labels
+5. **Kleine Himmelstextur** `assets/nebel-klein.jpg` (2048×1024, ~35 KB)
+   statt `nebel.jpg` (4096×2048, ~184 KB)
+
+Zum Testen auf dem Desktop erzwingbar: `?qualitaet=mobil` bzw.
+`?qualitaet=desktop` an die URL hängen. Messwerte Vor/Nach:
+`Quellen/performance-*.md`.
 
 ## Starten
 

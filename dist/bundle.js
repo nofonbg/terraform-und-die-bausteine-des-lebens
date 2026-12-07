@@ -33005,8 +33005,10 @@ void main() {
     };
   }
   var container = document.getElementById("app");
-  var renderer = new WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  var qParam = new URLSearchParams(location.search).get("qualitaet");
+  var MOBILE_TIER = qParam ? qParam === "mobil" : window.matchMedia("(pointer: coarse)").matches || Math.min(window.innerWidth, window.innerHeight) < 768;
+  var renderer = new WebGLRenderer({ antialias: window.devicePixelRatio < 2 });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, MOBILE_TIER ? 1.5 : 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1;
@@ -33101,7 +33103,9 @@ void main() {
   var SKY_SPIN = Math.PI * 2 / (12 * 60);
   var SKY_TILT = MathUtils.degToRad(30);
   var SKY_ACHSE = new Vector3(Math.sin(SKY_TILT), Math.cos(SKY_TILT), 0);
-  var skyTex = new TextureLoader().load("assets/nebel.jpg");
+  var skyTex = new TextureLoader().load(
+    MOBILE_TIER ? "assets/nebel-klein.jpg" : "assets/nebel.jpg"
+  );
   skyTex.colorSpace = SRGBColorSpace;
   skyTex.wrapS = RepeatWrapping;
   skyTex.flipY = false;
@@ -33254,7 +33258,7 @@ void main() {
     g.fillText(el.name, 24 + w + 22, 128);
     const tex = new CanvasTexture(c);
     tex.colorSpace = SRGBColorSpace;
-    tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    tex.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
     return tex;
   }
   var labelGeo = new PlaneGeometry(0.92, 0.3);
