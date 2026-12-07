@@ -174,3 +174,17 @@ Das eigene Werk darf geteilt, genutzt und bearbeitet werden, sofern gilt:
 2. **Nicht kommerziell** – keine Verwendung zu kommerziellen Zwecken
 3. **Weitergabe unter denselben Bedingungen** – Abwandlungen tragen
    dieselbe Lizenz
+
+Enthaltene Fremdteile behalten ihre eigenen Lizenzen: [three.js](https://threejs.org/)
+(npm-Paket `three`) samt der eingebundenen Addons `OrbitControls`, `EffectComposer`,
+`RenderPass`, `UnrealBloomPass`, `OutputPass`, `RoomEnvironment` und `BufferGeometryUtils`
+stammen aus dem [three.js](https://threejs.org/)-Projekt (MIT-Lizenz, kommerzielle
+Nutzung durch diese Bibliothek also unberührt).
+
+Verwendete externe Bildquellen (Texturen, von sketchupfree.com):
+
+- [`assets/nebel.jpg`](assets/nebel.jpg) (Himmel-/Nebel-Hintergrund; Mobile-Version
+  `nebel-klein.jpg` davon abgeleitet):
+  [„Dri Ambient Light Map G Universe Space Starry Sky EXR"](https://sketchupfree.com/sketchup-online/architectural-details-and-miscellaneous/vehicles-people-and-misc/hdri-environment-sketchup-models/dri-ambient-light-map-g-universe-space-starry-sky-exr-12508/)
+- [`assets/mond.jpg`](assets/mond.jpg) (Mond-Oberfläche):
+  [„HD Moon HDR Map Moon Surface Map Moon Crater Map"](https://sketchupfree.com/sketchup-textures/other-textures-sketchup-textures/other-miscellaneous-items/hd-moon-hdr-map-moon-surface-map-moon-crater-map/)
