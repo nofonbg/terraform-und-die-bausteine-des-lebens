@@ -7,13 +7,30 @@
 //   3. Kompletten Inhalt dieser Datei in die Konsole kopieren, Enter drücken
 //   4. Fortschritt verfolgen: jede Zeile meldet ein gelöstes Molekül
 //
-// Nach dem Lauf: alle Moleküle sind gezählt -> Mond-Überblendung steht
-// auf maximalen Wert (70 % × gelöste Arten / alle Moleküle im JSON).
+// Ablauf (UI-Vorspiel, damit der Lauf wie ein Mensch aussieht):
+//   a) Missions-Box wird gezeigt (beim Erststart automatisch, sonst per
+//      #missionLink eingeblendet)
+//   b) Missions-Box schließen → damit sind die beiden Dropdown-Listen
+//      (MOLEKÜL / GERÜST) sichtbar und bedienbar
+//   c) Info-Panel (#ui) minimieren (#minBtn) – die Dialogbox steht nicht
+//      mehr vor klickbaren Atomen im Weg
 //
-// Hinweis: Das Skript nutzt das Test-Handle window.__mk und klickt per
-// synthetischen PointerEvents exakt wie ein Mensch (Fach laden -> Sockets
-// klicken). Es zählt pro Molekülart nur einmal – mehrfaches Ausführen
-// ändert die Überblendung nicht.
+// Löse-Strategie (schneller als naives Socket-für-Socket):
+//   - pro Molekül werden die Atomarten GRUPIERT: jede Art wird erst
+//     vollständig verbaut, bevor die nächste gewählt wird. Ein Klick auf ein
+//     Fach lädt den ganzen Bedarf dieser Art (ladeMagazin zählt die freien
+//     Sockets) – ein Fach-Klick pro Art statt einem pro Atom.
+//   - Wartezeiten an Sockets nur so lang wie der Flug-Tween dauert (0.35 s),
+//     nicht mehr wie früher 2.6 s.
+//   - Die Auflösung beim Mond (Warten 1.6 s → Flug 4.5 s → Docken 2.5 s →
+//     Flux 2.2 s) wird als ganzes abgewartet (Signal: molecule.group.visible
+//     === false nach beendeAufloesung), bevor das nächste Molekül
+//     angewählt wird.
+//
+// Nach dem Lauf: alle Moleküle sind gezählt -> Mond-Überblendung steht auf
+// maximalen Wert. Das Skript nutzt das Test-Handle window.__mk und klickt per
+// synthetischen PointerEvents exakt wie ein Mensch. Es zählt pro Molekülart
+// nur einmal – mehrfaches Ausführen ändert die Überblendung nicht.
 // ============================================================================
 (async () => {
   const mk = window.__mk;
@@ -29,45 +46,95 @@
     cv.dispatchEvent(new PointerEvent('pointerdown', { clientX: x, clientY: y, button: 0, bubbles: true, pointerId: 1 }));
     cv.dispatchEvent(new PointerEvent('pointerup',   { clientX: x, clientY: y, button: 0, bubbles: true, pointerId: 1 }));
   };
-
-  // Füllt das aktuell angezeigte Molekül komplett (Fach + Sockets klicken)
-  async function looseAktuellesMolekuel(maxRunden = 80) {
-    for (let runde = 0; runde < maxRunden; runde++) {
-      if (mk.molecule.sockets.every((n) => n.filledBy)) return true;
-      const frei = mk.molecule.sockets.find((n) => !n.filledBy && !n.reserved);
-      if (!frei) { await wait(1200); continue; }
-      const sym = frei.element;
-      if (!mk.magazin || mk.magazin.symbol !== sym || mk.magazin.count <= 0) {
-        const ball = mk.balls.find((b) => b.userData.symbol === sym && !b.userData.socket && !b.userData.inFlight);
-        if (!ball) { await wait(1200); continue; }
-        const bp = mk.screenPos(ball);
-        click(bp.x, bp.y);
-        await wait(1800);
-      }
-      const s = mk.molecule.sockets.find((n) => !n.filledBy && !n.reserved && n.element === sym);
-      if (!s) { await wait(800); continue; }
-      const sp = mk.screenPos(s.ring);
-      click(sp.x, sp.y);
-      await wait(2600);
+  // bis fn() truthy wird (Poll, max. maxMs)
+  async function warte(fn, maxMs = 5000, schritt = 150) {
+    const t0 = performance.now();
+    while (performance.now() - t0 < maxMs) {
+      if (fn()) return true;
+      await wait(schritt);
     }
+    return false;
+  }
+
+  // ---- UI-Vorspiel: Mission zeigen → Dropdowns → Panel minimieren ----
+  const missionBox = document.getElementById('mission');
+  if (missionBox.hidden) document.getElementById('missionLink').click(); // Erststart übersprungen?
+  await warte(() => !missionBox.hidden, 3000);
+  console.log('1) Missions-Box gezeigt');
+  document.getElementById('missionBtn').click(); // annehmen → Haupt-UI wird sichtbar
+  await wait(250);
+  const molekSel = document.getElementById('molekSel');
+  const formSel = document.getElementById('formSel');
+  console.log(`2) Dropdown-Listen sichtbar: MOLEKÜL (${molekSel.options.length} Einträge), GERÜST (${formSel.options.length} Einträge)`);
+  if (!document.getElementById('ui').classList.contains('minimiert')) {
+    document.getElementById('minBtn').click();
+  }
+  console.log('3) Dialogbox (#ui) minimiert');
+
+  // ---- Magazin für eine Atomart laden (ein Fach-Klick = ganzer Bedarf) ----
+  async function ladeMagazinFuer(sym) {
+    for (let versuch = 0; versuch < 6; versuch++) {
+      const ball = mk.balls.find((b) => b.userData.symbol === sym && !b.userData.socket && !b.userData.inFlight);
+      if (!ball) { await wait(400); continue; }
+      const bp = mk.screenPos(ball);
+      click(bp.x, bp.y);
+      await wait(250);
+      // Klick könnte (Überlappung) eine andere Kugel getroffen haben: prüfen
+      if (mk.magazin && mk.magazin.symbol === sym && mk.magazin.count > 0) return true;
+    }
+    return false;
+  }
+
+  // Füllt das aktuell angezeigte Molekül – Atomart für Atomart vollständig
+  async function looseAktuellesMolekuel() {
+    const reihenfolge = [];
+    for (const n of mk.molecule.sockets) {
+      if (!reihenfolge.includes(n.element)) reihenfolge.push(n.element);
+    }
+    for (const sym of reihenfolge) {
+      if (!(await ladeMagazinFuer(sym))) return false;
+      for (let runde = 0; runde < 60; runde++) {
+        const s = mk.molecule.sockets.find((n) => !n.filledBy && !n.reserved && n.element === sym);
+        if (!s) break; // Art vollständig verbaut → nächste Art
+        const sp = mk.screenPos(s.ring);
+        click(sp.x, sp.y);
+        await wait(200); // Flug-Tween dauert 0.35 s; nächster Klick kann laufen
+      }
+    }
+    // Letzter Flug-Tween (0.35 s) muss landen, bevor das Ergebnis zählt –
+    // sonst steht der letzte Socket noch auf `reserved` und zählt als frei
+    await warte(() => mk.molecule.sockets.every((n) => n.filledBy), 2000);
     return mk.molecule.sockets.every((n) => n.filledBy);
   }
 
-  // Alle Molekül-IDs aus dem Dropdown lesen (kommt direkt aus molekuele.json)
-  const sel = document.getElementById('molekSel');
-  const ids = [...sel.options].map((o) => o.value);
+  // Mond-Sequenz komplett abwarten: Erfolg → Flug → Docken → Auflösung
+  async function warteAufloesung(maxMs = 25000) {
+    return warte(() => mk.molecule && mk.molecule.group.visible === false, maxMs, 250);
+  }
+
+  // Alle Molekül-IDs aus dem Dropdown lesen (kommt direkt aus molekuele.json;
+  // der Fetch beim Seitenstart kann noch laufen)
+  await warte(() => molekSel.options.length > 0, 5000);
+  const ids = [...molekSel.options].map((o) => o.value);
   console.log(`Loese ${ids.length} Molekuele: ${ids.join(', ')}`);
 
   for (const id of ids) {
-    sel.value = id;
-    sel.dispatchEvent(new Event('change', { bubbles: true }));
-    await wait(1500);
+    molekSel.value = id;
+    molekSel.dispatchEvent(new Event('change', { bubbles: true }));
+    await wait(700); // Molekül umbauen
     const ok = await looseAktuellesMolekuel();
-    await wait(2500); // Tick muss den Erfolg erkennen
     console.log(ok ? `✓ ${id} gelöst` : `✗ ${id} NICHT vollständig (${mk.molecule.sockets.filter((n) => n.filledBy).length}/${mk.molecule.sockets.length})`);
+    // Auflösung beim Mond muss abgeschlossen sein, bevor weitergegangen wird
+    const fort = await warteAufloesung();
+    console.log(fort ? `  Auflösung beim Mond abgeschlossen` : `  ✗ Timeout: Auflösung nicht gesehen`);
   }
 
-  // Endzustand melden
+  // Endzustand melden; Abschluss-Box (falls sichtbar) wegklicken
+  const fertig = document.getElementById('fertig');
+  if (!fertig.hidden) {
+    document.getElementById('fertigBtn').click();
+    console.log('Abschluss-Box („Hi Terraformer“) geschlossen');
+  }
   let mond = null;
   mk.scene.traverse((o) => {
     if (o.isMesh && o.material?.map && /mond\.jpg/.test(o.material.map.image?.src || '')) mond = o;

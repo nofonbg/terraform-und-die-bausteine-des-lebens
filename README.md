@@ -194,11 +194,19 @@ Für Entwicklung mit Auto-Rebuild parallel: `npm run watch`.
 ### Alle Moleküle automatisch lösen (Demo)
 
 `tools/loese-alle.js` baut nacheinander alle im JSON definierten Moleküle
-(per synthetischen Klicks über das Test-Handle `window.__mk`) und meldet in
+(mit synthetischen Klicks über das Test-Handle `window.__mk`) und meldet in
 der Browser-Konsole den Fortschritt plus die finale Mond-Überblendung.
 Aufruf: Seiten-DevTools öffnen (F12 / Cmd+Opt+I), Dateiinhalt in die Konsole
 kopieren, Enter drücken. Mehrfachausführen ist ungefährlich (pro Molekülart
 zählt nur die erste Lösung).
+
+Ablauf: zuerst wird die Missions-Box gezeigt und geschlossen, dann die
+beiden Dropdown-Listen (MOLEKÜL / GERÜST) freigegeben und das Info-Panel
+minimiert. Pro Molekül werden die Atomarten **gruppiert** – jede Art wird
+erst vollständig verbaut, bevor die nächste gewählt wird (ein Fach-Klick
+lädt den ganzen Bedarf dieser Art). Die Mond-Sequenz (Erfolg → Flug →
+Docken → Auflösung) wird als ganzes abgewartet, bevor das nächste Molekül
+angewählt wird. Laufzeit für alle 7 Moleküle: rund 100 s.
 
 ## Struktur
 
