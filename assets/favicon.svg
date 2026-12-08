@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Favicon: Glycin (NH2-CH2-COOH) als Ball-and-Stick, CPK-Farben wie im Spiel
+       (H #FFFFFF, C #202020, N #2060FF, O #EE2010), dunkler Weltraum-Hintergrund -->
+  <defs>
+    <radialGradient id="gN" cx="35%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#86a7ff"/>
+      <stop offset="55%" stop-color="#2060ff"/>
+      <stop offset="100%" stop-color="#123c96"/>
+    </radialGradient>
+    <radialGradient id="gC" cx="35%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#6e6e6e"/>
+      <stop offset="60%" stop-color="#262626"/>
+      <stop offset="100%" stop-color="#131313"/>
+    </radialGradient>
+    <radialGradient id="gO" cx="35%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#ff8168"/>
+      <stop offset="60%" stop-color="#ee2010"/>
+      <stop offset="100%" stop-color="#9c1307"/>
+    </radialGradient>
+    <radialGradient id="gH" cx="35%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="60%" stop-color="#eef1f5"/>
+      <stop offset="100%" stop-color="#c3cad4"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="64" height="64" rx="13" fill="#081120"/>
+
+  <!-- Bindungen (hinter den Kugeln) -->
+  <g stroke="#d4dbe6" stroke-width="2.8" stroke-linecap="round">
+    <line x1="14" y1="37" x2="27" y2="29"/>
+    <line x1="27" y1="29" x2="40" y2="37"/>
+    <!-- C=O Doppelbindung (parallele Linien) -->
+    <line x1="41.2" y1="38.0" x2="50.2" y2="27.0"/>
+    <line x1="38.8" y1="36.0" x2="47.8" y2="25.0"/>
+    <line x1="40" y1="37" x2="49" y2="48"/>
+    <line x1="49" y1="48" x2="58" y2="41"/>
+    <line x1="14" y1="37" x2="5.5" y2="28"/>
+    <line x1="14" y1="37" x2="6.5" y2="47"/>
+    <line x1="27" y1="29" x2="27" y2="14"/>
+    <line x1="27" y1="29" x2="27" y2="44"/>
+  </g>
+
+  <!-- Schweratomen -->
+  <circle cx="14" cy="37" r="7.2" fill="url(#gN)"/>
+  <circle cx="27" cy="29" r="7.2" fill="url(#gC)" stroke="#9aa5b1" stroke-width="0.8"/>
+  <circle cx="40" cy="37" r="7.2" fill="url(#gC)" stroke="#9aa5b1" stroke-width="0.8"/>
+  <circle cx="49" cy="26" r="6.2" fill="url(#gO)"/>
+  <circle cx="49" cy="48" r="6.2" fill="url(#gO)"/>
+
+  <!-- Wasserstoffatome -->
+  <circle cx="5.5" cy="28" r="3.6" fill="url(#gH)"/>
+  <circle cx="6.5" cy="47" r="3.6" fill="url(#gH)"/>
+  <circle cx="27" cy="14" r="3.6" fill="url(#gH)"/>
+  <circle cx="27" cy="44" r="3.6" fill="url(#gH)"/>
+  <circle cx="58" cy="41" r="3.6" fill="url(#gH)"/>
+</svg>

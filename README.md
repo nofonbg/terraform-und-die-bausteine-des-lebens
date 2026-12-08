@@ -163,6 +163,8 @@ Für Entwicklung mit Auto-Rebuild parallel: `npm run watch`.
 | `src/molecule.js`            | Geometrie-Generatoren + 3D-Darstellung aus Molekül-Daten |
 | `src/main.js`                | Szene, Setzkasten, Umriss, Interaktion, Post-FX     |
 | `server.js`                  | Minimal-Static-Server (ohne Abhängigkeiten)         |
+| `assets/favicon.svg`         | Favicon: Glycin als Ball-and-Stick in CPK-Farben    |
+| `assets/favicon-32.png`, `favicon-180.png` | PNG-Fallbacks (Browser ohne SVG-Icons, iOS-Startbildschirm) |
 
 ## Lizenz
 
